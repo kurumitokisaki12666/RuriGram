@@ -587,6 +587,10 @@ public:
 	void setShowStartupNotices(bool val);
 	[[nodiscard]] bool startupNoticeRead(const QString &key) const;
 	void markStartupNoticeRead(const QString &key);
+	[[nodiscard]] bool copyOriginalFormat() const { return _copyOriginalFormat.current(); }
+	[[nodiscard]] rpl::producer<bool> copyOriginalFormatValue() const { return _copyOriginalFormat.value(); }
+	[[nodiscard]] rpl::producer<bool> copyOriginalFormatChanges() const { return _copyOriginalFormat.changes(); }
+	void setCopyOriginalFormat(bool val);
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
@@ -928,6 +932,7 @@ private:
 	rpl::variable<int> _glassIntensity = 50;
 	rpl::variable<bool> _showStartupNotices = false;
 	std::vector<QString> _readStartupNotices;
+	rpl::variable<bool> _copyOriginalFormat = false;
 	rpl::variable<int> _avatarCorners = 23;
 	rpl::variable<bool> _singleCornerRadius = false;
 	std::optional<bool> _initialStreamerEnabled;

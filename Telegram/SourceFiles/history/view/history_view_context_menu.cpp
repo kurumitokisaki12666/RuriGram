@@ -2121,6 +2121,17 @@ void FillContextMenuItems(
 			&& (view->hasVisibleText() || mediaHasTextForCopy)) {
 			if (!list->hasCopyRestriction(view->data())) {
 				const auto asGroup = (request.pointState != PointState::GroupPart);
+				if (ExtrasSettings::getInstance().copyOriginalFormat()
+					&& !view->data()->originalText().text.isEmpty()) {
+					// Use the original entities, even when displaying a translation.
+					result->addAction(u"复制原文并保留格式"_q, [=] {
+						const auto item = owner->message(itemId);
+						if (item && !list->showCopyRestriction(item)) {
+							TextUtilities::SetClipboardText(
+								TextForMimeData::Rich(item->originalText()));
+						}
+					}, &st::menuIconCopy);
+				}
 				result->addAction(tr::lng_context_copy_text(tr::now), [=] {
 					if (const auto item = owner->message(itemId)) {
 						if (!list->showCopyRestriction(item)) {

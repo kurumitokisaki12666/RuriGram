@@ -1444,6 +1444,12 @@ void ExtrasSettings::markStartupNoticeRead(const QString &key) {
 	save();
 }
 
+void ExtrasSettings::setCopyOriginalFormat(bool val) {
+	if (_copyOriginalFormat.current() == val) return;
+	_copyOriginalFormat = val;
+	save();
+}
+
 void ExtrasSettings::setAvatarCorners(int val) {
 	if (_avatarCorners.current() == val) return;
 	_avatarCorners = val;
@@ -1613,6 +1619,7 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"glassIntensity", s._glassIntensity.current()},
 		{"showStartupNotices", s._showStartupNotices.current()},
 		{"readStartupNotices", s._readStartupNotices},
+		{"copyOriginalFormat", s._copyOriginalFormat.current()},
 		{"avatarCorners", s._avatarCorners.current()},
 		{"singleCornerRadius", s._singleCornerRadius.current()},
 		{"streamerModeSettings", streamerAccounts},
@@ -1794,6 +1801,7 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._glassIntensity = j.value("glassIntensity", defaults._glassIntensity.current());
 	s._showStartupNotices = j.value("showStartupNotices", defaults._showStartupNotices.current());
 	s._readStartupNotices = j.value("readStartupNotices", std::vector<QString>());
+	s._copyOriginalFormat = j.value("copyOriginalFormat", defaults._copyOriginalFormat.current());
 	s._avatarCorners = j.value("avatarCorners", defaults._avatarCorners.current());
 	s._singleCornerRadius = j.value("singleCornerRadius", defaults._singleCornerRadius.current());
 	if (const auto accounts = j.find("streamerModeSettings");

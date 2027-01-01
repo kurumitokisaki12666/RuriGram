@@ -371,6 +371,8 @@ Fields customFields() {
 		&S::glassIntensity, &S::setGlassIntensity, 0, 100);
 	addField(fields, "showStartupNotices", settings,
 		&S::showStartupNotices, &S::setShowStartupNotices);
+	addField(fields, "copyOriginalFormat", settings,
+		&S::copyOriginalFormat, &S::setCopyOriginalFormat);
 	addField(fields, "avatarCorners", settings,
 		&S::avatarCorners, &S::setAvatarCorners, 0, 23, true);
 	addField(fields, "singleCornerRadius", settings,

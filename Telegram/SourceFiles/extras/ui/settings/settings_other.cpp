@@ -85,6 +85,12 @@ const auto kMeta = BuildHelper({
 		.getter = &ExtrasSettings::showStartupNotices,
 		.setter = &ExtrasSettings::setShowStartupNotices,
 	});
+	extras.addSettingToggle({
+		.id = u"extras/copyOriginalFormat"_q,
+		.title = rpl::single(u"显示「复制原文并保留格式」"_q),
+		.getter = &ExtrasSettings::copyOriginalFormat,
+		.setter = &ExtrasSettings::setCopyOriginalFormat,
+	});
 	BuildOtherThings(builder);
 });
 
