@@ -2,7 +2,7 @@
 
 #include "extras/extras_settings.h"
 #include <QtCore/QElapsedTimer>
-#include <QtCore/QDebug>
+#include "logs.h"
 #include "rpl/rpl.h"
 #include "ui/image/image_prepare.h"
 #include "ui/painter.h"
@@ -128,7 +128,10 @@ void ChatFrostedBackground::setAreas(std::vector<QRect> areas) {
 void ChatFrostedBackground::invalidate(QRect area) {
 	auto dirty = false;
 	for (auto &tile : _tiles) {
-		tile.dirty |= area.isEmpty() || tile.area.intersects(area);
+		if (area.isEmpty() || tile.area.intersects(area)) {
+			tile.dirty = true;
+			tile.captured = false;
+		}
 		dirty |= tile.dirty;
 	}
 	if (dirty && !_timer.isActive() && _root->isVisible()) {
@@ -167,27 +170,56 @@ bool ChatFrostedBackground::refreshTile(Tile &tile) {
 	const auto size = QSize(
 		(tile.area.width() + kDownsample - 1) / kDownsample,
 		(tile.area.height() + kDownsample - 1) / kDownsample);
-	auto sample = QImage(size, QImage::Format_RGB32);
-	sample.fill(Qt::black);
-	{
-		auto p = Painter(&sample);
-		p.scale(double(size.width()) / tile.area.width(),
-			double(size.height()) / tile.area.height());
-		p.translate(-tile.area.topLeft());
-		if (!_capture(p, tile.area)) {
-			const auto changed = !tile.blurred.isNull();
-			tile.sample = QImage();
-			tile.blurred = QImage();
-			return changed;
+	auto &sample = tile.scratch;
+	if (!std::exchange(tile.captured, false)) {
+		auto bounds = tile.area;
+		Tile *neighbor = nullptr;
+		const auto aligned = [](QRect r) {
+			return !(r.x() % kDownsample || r.y() % kDownsample
+				|| r.width() % kDownsample || r.height() % kDownsample);
+		};
+		// Only share a capture if both regions lie on the same sample grid,
+		// and the union costs no more pixels than the two separate reads.
+		if (aligned(bounds)) {
+			for (auto &other : _tiles) {
+				if (&other == &tile || !other.dirty || other.captured
+					|| !aligned(other.area) || !bounds.intersects(other.area)) continue;
+				const auto united = bounds.united(other.area);
+				const auto pixels = [](QRect r) { return int64(r.width()) * r.height(); };
+				if (pixels(united) > pixels(bounds) + pixels(other.area)) continue;
+				neighbor = &other;
+				bounds = united;
+				break;
+			}
+		}
+		const auto target = neighbor ? bounds.size() / kDownsample : size;
+		if (sample.size() != target) sample = QImage(target, QImage::Format_RGB32);
+		sample.fill(_root->palette().color(QPalette::Window));
+		{
+			auto p = Painter(&sample);
+			p.scale(double(target.width()) / bounds.width(), double(target.height()) / bounds.height());
+			p.translate(-bounds.topLeft());
+			if (!_capture(p, bounds)) {
+				const auto changed = !tile.blurred.isNull();
+				tile.sample = QImage();
+				tile.blurred = QImage();
+				return changed;
+			}
+		}
+		if (neighbor) {
+			const auto crop = [&](QRect r) {
+				return sample.copy(QRect((r.topLeft() - bounds.topLeft()) / kDownsample,
+					r.size() / kDownsample));
+			};
+			neighbor->scratch = crop(neighbor->area);
+			neighbor->captured = true;
+			sample = crop(tile.area);
 		}
 	}
-	// 表面重绘可能连带重绘下层；相同采样不再刷新，避免形成绘制循环。
-	if (sample == tile.sample) {
-		return false;
-	}
-	tile.sample = sample;
+	if (sample == tile.sample) return false;
+	tile.sample.swap(sample);
 	const auto radius = (_intensity * kBlurRadius + 25) / 50;
-	tile.blurred = radius ? Images::BlurLargeImage(std::move(sample), radius) : sample;
+	tile.blurred = radius ? Images::BlurLargeImage(tile.sample.copy(), radius) : tile.sample;
 	++tile.generation;
 	return true;
 }
@@ -348,7 +380,7 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 		_slowFrames = elapsed.elapsed() > kFrameInterval ? _slowFrames + 1 : 0;
 		if (_slowFrames >= 3) {
 			_reduced = true;
-			qWarning() << "RuriGram: reducing glass after 3 slow paints";
+			LOG(("RuriGram: reducing glass after 3 slow paints"));
 			QTimer::singleShot(0, this, [=] {
 				_intensity = ExtrasSettings::getInstance().glassIntensity() / 2;
 				for (auto &tile : _tiles) tile.lutSize = QSize();

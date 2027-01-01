@@ -45,6 +45,8 @@ private:
 	struct Tile {
 		QRect area;
 		QImage sample;
+		QImage scratch;
+		bool captured = false;
 		QImage blurred;
 		QImage refracted;
 		QRect refractedArea;
