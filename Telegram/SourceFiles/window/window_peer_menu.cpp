@@ -2035,6 +2035,20 @@ void Filler::fillContextMenuActions() {
 	}
 	addNewWindow(false);
 	addChatPreview();
+	// A chat row has no selection. Pin the preview ID when the menu opens.
+	if (history && !history->peer->isSelf()) {
+		const auto last = history->chatListMessage();
+		if (last && last->allowsForward() && last->history() == history) {
+			const auto id = last->fullId();
+			const auto show = _controller->uiShow();
+			_addAction(u"收藏到已保存消息（最新一条）"_q, [=] {
+				const auto item = show->session().data().message(id);
+				if (item && item->allowsForward()) {
+					ForwardToSelf(show, Data::ForwardDraft{ .ids = MessageIdsList{ id } });
+				}
+			}, &st::menuIconForward);
+		}
+	}
 	AddSeparatorAndShiftUp(_addAction);
 	addUngroup();
 	addHidePromotion();

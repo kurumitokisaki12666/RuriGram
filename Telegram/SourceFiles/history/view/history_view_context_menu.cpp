@@ -105,6 +105,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/call_delayed.h"
 #include "settings/sections/settings_premium.h"
 #include "window/window_peer_menu.h"
+#include "chat_helpers/compose/compose_show.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
 #include "info/statistics/info_statistics_widget.h"
@@ -636,6 +637,12 @@ bool AddForwardSelectedAction(
 		CollectForwardItemsFromSelection(request, list);
 	const bool isExtrasForward = IsExtrasForwardForItems(items);
 	if (!isExtrasForward) {
+		// Reuse the native forward checks and Saved Messages delivery path.
+		const auto savedIds = ExtractIdsList(request.selectedItems);
+		menu->addAction(u"收藏到已保存消息"_q, [=] {
+			Window::ForwardToSelf(request.navigation->uiShow(),
+				Data::ForwardDraft{ .ids = savedIds });
+		}, &st::menuIconForward);
 		menu->addAction(tr::lng_context_forward_selected(tr::now), [=] {
 			const auto weak = base::make_weak(list);
 			Window::ShowNewForwardMessagesBox(
@@ -707,6 +714,12 @@ bool AddForwardMessageAction(
 	const auto itemId = item->fullId();
 	auto fwdSubmenu = std::make_unique<Ui::PopupMenu>(list, st::popupMenuWithIcons);
 	if (!isExtrasForward) {
+		// Reuse the native forward checks and Saved Messages delivery path.
+		const auto savedIds = asGroup ? owner->itemOrItsGroup(item) : MessageIdsList{ itemId };
+		menu->addAction(u"收藏到已保存消息"_q, [=] {
+			Window::ForwardToSelf(request.navigation->uiShow(),
+				Data::ForwardDraft{ .ids = savedIds });
+		}, &st::menuIconForward);
 		fwdSubmenu->addAction(tr::lng_context_forward_msg(tr::now), [=] {
 			if (const auto item = owner->message(itemId)) {
 				const auto weak = base::make_weak(list);
