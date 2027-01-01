@@ -47,7 +47,7 @@ void buildCategories(SectionBuilder &builder) {
 		});
 		builder.addSectionButton({
 			.id = u"extras/cat/archive"_q,
-			.title = tr::extras_SettingsArchiveTitle(),
+			.title = rpl::single(u"防撤回与本地存档"_q),
 			.targetSection = ExtrasArchive::Id(),
 			.icon = { &st::menuIconArchive },
 			.description = tr::extras_SettingsArchiveDescription(),
@@ -63,18 +63,18 @@ void buildCategories(SectionBuilder &builder) {
 		});
 	}
 	builder.addSectionButton({
+		.id = u"extras/cat/appearance"_q,
+		.title = rpl::single(u"外观与玻璃"_q),
+		.targetSection = ExtrasAppearance::Id(),
+		.icon = { &st::menuIconPalette },
+		.description = tr::extras_SettingsAppearanceDescription(),
+	});
+	builder.addSectionButton({
 		.id = u"extras/cat/text"_q,
 		.title = tr::extras_SettingsTextTitle(),
 		.targetSection = ExtrasText::Id(),
 		.icon = { &st::menuIconEdit },
 		.description = tr::extras_SettingsTextDescription(),
-	});
-	builder.addSectionButton({
-		.id = u"extras/cat/appearance"_q,
-		.title = tr::extras_SettingsAppearanceTitle(),
-		.targetSection = ExtrasAppearance::Id(),
-		.icon = { &st::menuIconPalette },
-		.description = tr::extras_SettingsAppearanceDescription(),
 	});
 
 }
@@ -103,7 +103,7 @@ const auto kMeta = BuildHelper({
 	});
 	builder.addSectionButton({
 		.id = u"extras/cat/other"_q,
-		.title = tr::extras_CategoryOther(),
+		.title = rpl::single(u"实验性与其他"_q),
 		.targetSection = ExtrasOther::Id(),
 		.icon = { &st::menuIconFave },
 		.description = tr::extras_SettingsOtherDescription(),

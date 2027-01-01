@@ -546,6 +546,41 @@ public:
 	[[nodiscard]] rpl::producer<int> glassIntensityValue() const { return _glassIntensity.value(); }
 	[[nodiscard]] rpl::producer<int> glassIntensityChanges() const { return _glassIntensity.changes(); }
 	void setGlassIntensity(int val);
+	[[nodiscard]] rpl::producer<bool> disableChatBackgroundChanges() const { return _disableChatBackground.changes(); }
+	[[nodiscard]] rpl::producer<bool> showBubbleOutlineChanges() const { return _showBubbleOutline.changes(); }
+	[[nodiscard]] rpl::producer<bool> disableBubbleShadowChanges() const { return _disableBubbleShadow.changes(); }
+	[[nodiscard]] rpl::producer<MessageLocateStyle> messageLocateStyleChanges() const { return _messageLocateStyle.changes(); }
+	[[nodiscard]] rpl::producer<QString> messageLocateColorChanges() const { return _messageLocateColor.changes(); }
+	[[nodiscard]] rpl::producer<int> messageLocateDurationChanges() const { return _messageLocateDuration.changes(); }
+	[[nodiscard]] rpl::producer<int> messageLocateStrokeChanges() const { return _messageLocateStroke.changes(); }
+	[[nodiscard]] rpl::producer<int> messageLocateCornerChanges() const { return _messageLocateCorner.changes(); }
+	[[nodiscard]] rpl::producer<int> messageLocatePinSizeChanges() const { return _messageLocatePinSize.changes(); }
+	[[nodiscard]] rpl::producer<int> messageLocateBounceChanges() const { return _messageLocateBounce.changes(); }
+	[[nodiscard]] rpl::producer<NotificationStyle> notificationStyleValue() const { return _notificationStyle.value(); }
+	[[nodiscard]] rpl::producer<bool> devFeaturesEnabledValue() const { return _devFeaturesEnabled.value(); }
+	[[nodiscard]] rpl::producer<bool> devFeaturesEnabledChanges() const { return _devFeaturesEnabled.changes(); }
+	[[nodiscard]] rpl::producer<QString> customAppNameChanges() const { return _customAppName.changes(); }
+	[[nodiscard]] rpl::producer<QString> customLogoChanges() const { return _customLogo.changes(); }
+	[[nodiscard]] rpl::producer<bool> customLogoTintChanges() const { return _customLogoTint.changes(); }
+	[[nodiscard]] rpl::producer<bool> showPhotoInAttachMenuValue() const { return _showPhotoInAttachMenu.value(); }
+	[[nodiscard]] rpl::producer<bool> showFileInAttachMenuValue() const { return _showFileInAttachMenu.value(); }
+	[[nodiscard]] rpl::producer<bool> showPollInAttachMenuValue() const { return _showPollInAttachMenu.value(); }
+	[[nodiscard]] rpl::producer<bool> showTodoListInAttachMenuValue() const { return _showTodoListInAttachMenu.value(); }
+	[[nodiscard]] rpl::producer<bool> showArticleInAttachMenuValue() const { return _showArticleInAttachMenu.value(); }
+	[[nodiscard]] rpl::producer<bool> showLocationInAttachMenuValue() const { return _showLocationInAttachMenu.value(); }
+	[[nodiscard]] rpl::producer<bool> showMusicInAttachMenuValue() const { return _showMusicInAttachMenu.value(); }
+	[[nodiscard]] rpl::producer<bool> showRecordMessageInAttachMenuValue() const { return _showRecordMessageInAttachMenu.value(); }
+	[[nodiscard]] rpl::producer<std::vector<QString>> drawerOrderChanges() const { return _drawerOrder.changes(); }
+	[[nodiscard]] rpl::producer<bool> showArchiveInDrawerChanges() const { return _showArchiveInDrawer.changes(); }
+	[[nodiscard]] rpl::producer<bool> showDonationDetailsInDrawerValue() const { return _showDonationDetailsInDrawer.value(); }
+	[[nodiscard]] rpl::producer<bool> showDonationDetailsInDrawerChanges() const { return _showDonationDetailsInDrawer.changes(); }
+	[[nodiscard]] rpl::producer<bool> showDownloadsButtonInHeaderChanges() const { return _showDownloadsButtonInHeader.changes(); }
+	[[nodiscard]] rpl::producer<uint64> skippedUpdateVersionValue() const { return _skippedUpdateVersion.value(); }
+	[[nodiscard]] rpl::producer<uint64> skippedUpdateVersionChanges() const { return _skippedUpdateVersion.changes(); }
+	[[nodiscard]] rpl::producer<bool> showCommunityChannelInviteValue() const { return _showCommunityChannelInvite.value(); }
+	[[nodiscard]] rpl::producer<bool> showCommunityChannelInviteChanges() const { return _showCommunityChannelInvite.changes(); }
+	[[nodiscard]] rpl::producer<bool> mediaViewerInWindowChanges() const { return _mediaViewerInWindow.changes(); }
+	[[nodiscard]] rpl::producer<bool> smoothScrollingChanges() const { return _smoothScrolling.changes(); }
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
