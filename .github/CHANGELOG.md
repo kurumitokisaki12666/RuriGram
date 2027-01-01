@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2
+
+Windows development branch. Build and visual acceptance are pending.
+
+- Save a chat preview, a message, an album or a selection to Saved Messages.
+- Repeat only the unique album caption, standalone text or a sticker. Share a two-second cooldown across views.
+- Load custom sidebar previews asynchronously. Paint settings, forum and saved sublist backgrounds with a palette-based scrim.
+- Tune glass strength live. Restrict surface refreshes to changed bounds and reduce glass after consecutive slow paints.
+- Add optional per-version update indicators, original formatted copy, sender search, calendar navigation and account shortcuts.
+
 ## 0.1.1
 
 - **Comprehensive Desktop Rendering & Scrolling Performance Optimization**:
