@@ -1,3 +1,4 @@
+#include "extras/extras_settings.h"
 #pragma once
 
 namespace Ui {
@@ -14,6 +15,18 @@ namespace ExtrasUi {
 
 // 界面语言是简体中文时更新说明显示中文，其它语言显示英文。
 [[nodiscard]] bool ReleaseNotesInChinese();
+
+// Applies only to optional update notices, never consent or account prompts.
+struct ExtrasStartupGate {
+	static QString updateKey(uint64 version) {
+		return u"desktop.update."_q + QString::number(version);
+	}
+	static bool allow(uint64 version) {
+		const auto &settings = ExtrasSettings::getInstance();
+		return settings.showStartupNotices()
+			&& !settings.startupNoticeRead(updateKey(version));
+	}
+};
 
 struct UpdateBoxArgs {
 	uint64 version = 0;

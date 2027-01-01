@@ -1427,6 +1427,23 @@ void ExtrasSettings::setGlassIntensity(int val) {
 	save();
 }
 
+void ExtrasSettings::setShowStartupNotices(bool val) {
+	if (_showStartupNotices.current() == val) return;
+	_showStartupNotices = val;
+	save();
+}
+
+bool ExtrasSettings::startupNoticeRead(const QString &key) const {
+	return std::find(_readStartupNotices.begin(), _readStartupNotices.end(), key)
+		!= _readStartupNotices.end();
+}
+
+void ExtrasSettings::markStartupNoticeRead(const QString &key) {
+	if (startupNoticeRead(key)) return;
+	_readStartupNotices.push_back(key);
+	save();
+}
+
 void ExtrasSettings::setAvatarCorners(int val) {
 	if (_avatarCorners.current() == val) return;
 	_avatarCorners = val;
@@ -1594,6 +1611,8 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"adaptiveCoverColor", s._adaptiveCoverColor.current()},
 		{"improveLinkPreviews", s._improveLinkPreviews.current()},
 		{"glassIntensity", s._glassIntensity.current()},
+		{"showStartupNotices", s._showStartupNotices.current()},
+		{"readStartupNotices", s._readStartupNotices},
 		{"avatarCorners", s._avatarCorners.current()},
 		{"singleCornerRadius", s._singleCornerRadius.current()},
 		{"streamerModeSettings", streamerAccounts},
@@ -1773,6 +1792,8 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._adaptiveCoverColor = j.value("adaptiveCoverColor", defaults._adaptiveCoverColor.current());
 	s._improveLinkPreviews = j.value("improveLinkPreviews", defaults._improveLinkPreviews.current());
 	s._glassIntensity = j.value("glassIntensity", defaults._glassIntensity.current());
+	s._showStartupNotices = j.value("showStartupNotices", defaults._showStartupNotices.current());
+	s._readStartupNotices = j.value("readStartupNotices", std::vector<QString>());
 	s._avatarCorners = j.value("avatarCorners", defaults._avatarCorners.current());
 	s._singleCornerRadius = j.value("singleCornerRadius", defaults._singleCornerRadius.current());
 	if (const auto accounts = j.find("streamerModeSettings");

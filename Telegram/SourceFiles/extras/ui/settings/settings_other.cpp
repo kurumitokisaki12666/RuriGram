@@ -79,6 +79,12 @@ const auto kMeta = BuildHelper({
 	auto extras = ExtrasSectionBuilder(builder);
 
 	builder.addSkip();
+	extras.addSettingToggle({
+		.id = u"extras/showStartupNotices"_q,
+		.title = rpl::single(u"显示启动更新提示（每个版本一次）"_q),
+		.getter = &ExtrasSettings::showStartupNotices,
+		.setter = &ExtrasSettings::setShowStartupNotices,
+	});
 	BuildOtherThings(builder);
 });
 

@@ -665,6 +665,9 @@ Widget::Widget(
 		Qt::QueuedConnection); // So getLastText() works already.
 
 	if (!Core::UpdaterDisabled()) {
+		ExtrasSettings::getInstance().showStartupNoticesChanges() | rpl::on_next([=] {
+			checkUpdateStatus();
+		}, lifetime());
 		Core::UpdateChecker checker;
 		rpl::merge(
 			rpl::single(rpl::empty),
@@ -3076,7 +3079,7 @@ void Widget::checkUpdateStatus() {
 		&& (version
 			== ExtrasSettings::getInstance().skippedUpdateVersion());
 	_updateVersion = version;
-	if (!ready || skipped) {
+	if (!ready || skipped || (!preview && !ExtrasUi::ExtrasStartupGate::allow(version))) {
 		_updateButton.destroy();
 		updateHeaderButtons();
 		return;
@@ -3089,7 +3092,17 @@ void Widget::checkUpdateStatus() {
 		st::extrasHeaderUpdateButton);
 	_updateButton->setObjectName(u"updateButtonInHeader"_q);
 	_updateButton->setClickedCallback([=] {
+		const auto version = _updateVersion;
 		showUpdateBox();
+		if (version
+#ifdef _DEBUG
+			&& !listPreviewIs(ExtrasDebug::DialogsPreview::UpdateReady)
+#endif
+		) {
+			ExtrasSettings::getInstance().markStartupNoticeRead(
+				ExtrasUi::ExtrasStartupGate::updateKey(version));
+			checkUpdateStatus();
+		}
 	});
 	_updateButton->hide();
 	updateHeaderButtons();

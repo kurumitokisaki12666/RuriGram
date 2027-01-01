@@ -581,6 +581,12 @@ public:
 	[[nodiscard]] rpl::producer<bool> showCommunityChannelInviteChanges() const { return _showCommunityChannelInvite.changes(); }
 	[[nodiscard]] rpl::producer<bool> mediaViewerInWindowChanges() const { return _mediaViewerInWindow.changes(); }
 	[[nodiscard]] rpl::producer<bool> smoothScrollingChanges() const { return _smoothScrolling.changes(); }
+	[[nodiscard]] bool showStartupNotices() const { return _showStartupNotices.current(); }
+	[[nodiscard]] rpl::producer<bool> showStartupNoticesValue() const { return _showStartupNotices.value(); }
+	[[nodiscard]] rpl::producer<bool> showStartupNoticesChanges() const { return _showStartupNotices.changes(); }
+	void setShowStartupNotices(bool val);
+	[[nodiscard]] bool startupNoticeRead(const QString &key) const;
+	void markStartupNoticeRead(const QString &key);
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
@@ -920,6 +926,8 @@ private:
 	rpl::variable<bool> _adaptiveCoverColor = true;
 	rpl::variable<bool> _improveLinkPreviews = false;
 	rpl::variable<int> _glassIntensity = 50;
+	rpl::variable<bool> _showStartupNotices = false;
+	std::vector<QString> _readStartupNotices;
 	rpl::variable<int> _avatarCorners = 23;
 	rpl::variable<bool> _singleCornerRadius = false;
 	std::optional<bool> _initialStreamerEnabled;
