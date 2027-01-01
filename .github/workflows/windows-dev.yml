@@ -2,6 +2,7 @@ name: Windows Desktop Dev
 on:
   push:
     branches: [feat/desktop-0.1.2]
+    paths-ignore: [.github/workflows/windows-release-012.yml]
 permissions:
   contents: read
 concurrency:
@@ -76,3 +77,4 @@ jobs:
           $bench = Start-Process -FilePath $app.FullName -ArgumentList '--benchmark-glass' -Wait -PassThru -WindowStyle Hidden
           if ($bench.ExitCode -ne 0) { throw "Glass benchmark returned $($bench.ExitCode)" }
           Get-Content glass-benchmark.md | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
