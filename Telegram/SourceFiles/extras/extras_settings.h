@@ -599,6 +599,10 @@ public:
 	[[nodiscard]] rpl::producer<bool> quickAccountSwitchValue() const { return _quickAccountSwitch.value(); }
 	[[nodiscard]] rpl::producer<bool> quickAccountSwitchChanges() const { return _quickAccountSwitch.changes(); }
 	void setQuickAccountSwitch(bool val);
+	[[nodiscard]] bool retryTransientText() const { return _retryTransientText.current(); }
+	[[nodiscard]] rpl::producer<bool> retryTransientTextValue() const { return _retryTransientText.value(); }
+	[[nodiscard]] rpl::producer<bool> retryTransientTextChanges() const { return _retryTransientText.changes(); }
+	void setRetryTransientText(bool val);
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
@@ -943,6 +947,7 @@ private:
 	rpl::variable<bool> _copyOriginalFormat = false;
 	rpl::variable<bool> _chatSearchShortcuts = false;
 	rpl::variable<bool> _quickAccountSwitch = false;
+	rpl::variable<bool> _retryTransientText = false;
 	rpl::variable<int> _avatarCorners = 23;
 	rpl::variable<bool> _singleCornerRadius = false;
 	std::optional<bool> _initialStreamerEnabled;

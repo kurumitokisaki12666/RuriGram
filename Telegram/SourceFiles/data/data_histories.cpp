@@ -1367,20 +1367,38 @@ int Histories::sendPreparedMessage(
 		return sendRequest(history, type, [=](Fn<void()> finish) {
 			const auto session = &_owner->session();
 			const auto api = &session->api();
-			history->sendRequestId = api->request(
-				base::duplicate(request)
-			).done([=](
+			const auto success = [=](
 					const MTPUpdates &result,
 					const MTP::Response &response) {
 				api->applyUpdates(result, randomId);
 				ExtrasWorker::markAsOnline(&history->owner().session());
 				done(result, response);
 				finish();
-			}).fail([=](
+			};
+			const auto failure = [=](
 					const MTP::Error &error,
 					const MTP::Response &response) {
 				fail(error, response);
 				finish();
+			};
+			history->sendRequestId = api->request(
+				base::duplicate(request)
+			).done(success).fail([=](
+					const MTP::Error &error,
+					const MTP::Response &response) {
+				// Preserve the original random_id. Never retry policy or flood errors.
+				if constexpr (std::is_same_v<std::decay_t<decltype(request)>, MTPmessages_SendMessage>) {
+					if (randomId && ExtrasSettings::getInstance().retryTransientText()
+						&& (error.type() == u"TIMEOUT"_q || error.type() == u"MSG_WAIT_FAILED"_q)
+						&& _owner->message(_owner->messageIdByRandomId(randomId))
+						&& !history->peer->starsPerMessageChecked()) {
+						history->sendRequestId = api->request(
+							base::duplicate(request)
+						).done(success).fail(failure).send();
+						return;
+					}
+				}
+				failure(error, response);
 			}).afterRequest(
 				history->sendRequestId
 			).send();

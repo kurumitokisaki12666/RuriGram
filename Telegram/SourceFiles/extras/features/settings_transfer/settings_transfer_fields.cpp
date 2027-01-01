@@ -377,6 +377,8 @@ Fields customFields() {
 		&S::chatSearchShortcuts, &S::setChatSearchShortcuts);
 	addField(fields, "quickAccountSwitch", settings,
 		&S::quickAccountSwitch, &S::setQuickAccountSwitch);
+	addField(fields, "retryTransientText", settings,
+		&S::retryTransientText, &S::setRetryTransientText);
 	addField(fields, "avatarCorners", settings,
 		&S::avatarCorners, &S::setAvatarCorners, 0, 23, true);
 	addField(fields, "singleCornerRadius", settings,

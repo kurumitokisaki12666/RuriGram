@@ -103,6 +103,12 @@ const auto kMeta = BuildHelper({
 		.getter = &ExtrasSettings::quickAccountSwitch,
 		.setter = &ExtrasSettings::setQuickAccountSwitch,
 	});
+	extras.addSettingToggle({
+		.id = u"extras/retryTransientText"_q,
+		.title = rpl::single(u"文本发送超时后自动重试一次"_q),
+		.getter = &ExtrasSettings::retryTransientText,
+		.setter = &ExtrasSettings::setRetryTransientText,
+	});
 	BuildOtherThings(builder);
 });
 

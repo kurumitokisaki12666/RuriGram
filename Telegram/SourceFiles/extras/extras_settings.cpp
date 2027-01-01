@@ -1462,6 +1462,12 @@ void ExtrasSettings::setQuickAccountSwitch(bool val) {
 	save();
 }
 
+void ExtrasSettings::setRetryTransientText(bool val) {
+	if (_retryTransientText.current() == val) return;
+	_retryTransientText = val;
+	save();
+}
+
 void ExtrasSettings::setAvatarCorners(int val) {
 	if (_avatarCorners.current() == val) return;
 	_avatarCorners = val;
@@ -1634,6 +1640,7 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"copyOriginalFormat", s._copyOriginalFormat.current()},
 		{"chatSearchShortcuts", s._chatSearchShortcuts.current()},
 		{"quickAccountSwitch", s._quickAccountSwitch.current()},
+		{"retryTransientText", s._retryTransientText.current()},
 		{"avatarCorners", s._avatarCorners.current()},
 		{"singleCornerRadius", s._singleCornerRadius.current()},
 		{"streamerModeSettings", streamerAccounts},
@@ -1818,6 +1825,7 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._copyOriginalFormat = j.value("copyOriginalFormat", defaults._copyOriginalFormat.current());
 	s._chatSearchShortcuts = j.value("chatSearchShortcuts", defaults._chatSearchShortcuts.current());
 	s._quickAccountSwitch = j.value("quickAccountSwitch", defaults._quickAccountSwitch.current());
+	s._retryTransientText = j.value("retryTransientText", defaults._retryTransientText.current());
 	s._avatarCorners = j.value("avatarCorners", defaults._avatarCorners.current());
 	s._singleCornerRadius = j.value("singleCornerRadius", defaults._singleCornerRadius.current());
 	if (const auto accounts = j.find("streamerModeSettings");
