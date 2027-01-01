@@ -19,6 +19,7 @@
 #include "tray.h"
 
 #include <QApplication>
+#include <QtCore/QFile>
 #include <crl/crl_on_main.h>
 #include <fstream>
 
@@ -26,6 +27,7 @@ using json = nlohmann::json;
 
 namespace {
 
+QString PendingEarlyNotice;
 bool batchUpdating = false;
 bool batchDirty = false;
 
@@ -394,6 +396,23 @@ ExtrasSettings &ExtrasSettings::getInstance() {
 	return instance;
 }
 
+bool ExtrasSettings::takeEarlyNotice(const QString &key) {
+	// Sandbox runs before translations, account storage and ExtrasSettings::load.
+	// Read only these two fields. Never write a default snapshot over the profile.
+	try {
+		QFile file(getSettingsPath());
+		if (!file.open(QIODevice::ReadOnly)) return false;
+		const auto doc = json::parse(file.readAll().toStdString());
+		if (!doc.value("showStartupNotices", false)) return false;
+		const auto seen = doc.value("readStartupNotices", std::vector<QString>());
+		if (std::find(seen.begin(), seen.end(), key) != seen.end()) return false;
+		PendingEarlyNotice = key;
+		return true;
+	} catch (...) {
+		return false;
+	}
+}
+
 void ExtrasSettings::load() {
 	auto &settings = getInstance();
 	std::ifstream file(getSettingsPath().toStdString());
@@ -430,6 +449,9 @@ void ExtrasSettings::load() {
 	}
 
 	settings.validate();
+	if (!PendingEarlyNotice.isEmpty() && settings.showStartupNotices()) {
+		settings.markStartupNoticeRead(std::exchange(PendingEarlyNotice, QString()));
+	}
 	if (migrateBubbleRadius) {
 		save();
 	}

@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/sandbox.h"
+#include "extras/ui/boxes/update_box.h"
 
 #include "base/platform/base_platform_info.h"
 #include "base/platform/base_platform_process.h"
@@ -572,7 +573,15 @@ void Sandbox::singleInstanceChecked() {
 	}, [&](const QByteArray &crashdump) {
 		// If crash dump is empty with that status it means that we
 		// didn't close the application properly. Just ignore for now.
-		if (crashdump.isEmpty()) {
+		// Stable builds offer only an optional update check here. Keep the dump
+		// available locally and always restart crash handling before continuing.
+		if (!crashdump.isEmpty()) _lastCrashDump = crashdump;
+		if (crashdump.isEmpty()
+#ifdef Q_OS_WIN
+			|| (!cInstallBetaVersion() && !cAlphaVersion()
+				&& !ExtrasUi::ExtrasStartupGate::allowRecoveryNotice())
+#endif
+		) {
 			if (CrashReports::Restart() == CrashReports::CantOpen) {
 				new NotStartedWindow();
 			} else {
@@ -580,7 +589,6 @@ void Sandbox::singleInstanceChecked() {
 			}
 			return;
 		}
-		_lastCrashDump = crashdump;
 		auto window = new LastCrashedWindow(
 			_lastCrashDump,
 			[=] { launchApplication(); });

@@ -274,6 +274,7 @@ public:
 	[[nodiscard]] static ExtrasSettings &getInstance();
 
 	static void load();
+	[[nodiscard]] static bool takeEarlyNotice(const QString &key);
 	static void save();
 	// 批量更新须在主线程内配对，结束后异步确认定制设置保存结果。
 	static void beginBatchUpdate();

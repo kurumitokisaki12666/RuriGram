@@ -1,5 +1,5 @@
-#include "extras/extras_settings.h"
 #pragma once
+#include "extras/extras_settings.h"
 
 namespace Ui {
 class GenericBox;
@@ -18,6 +18,9 @@ namespace ExtrasUi {
 
 // Applies only to optional update notices, never consent or account prompts.
 struct ExtrasStartupGate {
+	static bool allowRecoveryNotice() {
+		return ExtrasSettings::takeEarlyNotice(u"desktop.recovery.update.v1"_q);
+	}
 	static QString updateKey(uint64 version) {
 		return u"desktop.update."_q + QString::number(version);
 	}

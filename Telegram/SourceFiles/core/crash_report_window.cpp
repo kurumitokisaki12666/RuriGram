@@ -384,25 +384,25 @@ LastCrashedWindow::LastCrashedWindow(
 		}
 	}
 
-	_networkSettings.setText(u"NETWORK SETTINGS"_q);
+	_networkSettings.setText(u"网络设置"_q);
 	connect(
 		&_networkSettings,
 		&QPushButton::clicked,
 		[=] { networkSettings(); });
 
 	if (_sendingState == SendingNoReport) {
-		_label.setText(u"Last time RuriGram was not closed properly."_q);
+		_label.setText(u"RuriGram 上次未正常退出。"_q);
 	} else {
-		_label.setText(u"Last time RuriGram crashed :("_q);
+		_label.setText(u"RuriGram 上次意外退出。"_q);
 	}
 
 	if (_updaterData) {
-		_updaterData->check.setText(u"TRY AGAIN"_q);
+		_updaterData->check.setText(u"重试"_q);
 		connect(
 			&_updaterData->check,
 			&QPushButton::clicked,
 			[=] { updateRetry(); });
-		_updaterData->skip.setText(u"SKIP"_q);
+		_updaterData->skip.setText(u"跳过"_q);
 		connect(
 			&_updaterData->skip,
 			&QPushButton::clicked,
@@ -462,7 +462,7 @@ LastCrashedWindow::LastCrashedWindow(
 		cSetLastUpdateCheck(0);
 		checker.start();
 	} else {
-		_updating.setText(u"Please check if there is a new version available."_q);
+		_updating.setText(u"请检查是否有可用的新版本。"_q);
 		if (_sendingState != SendingNoReport) {
 			_sendingState = SendingNone;
 		}
@@ -484,7 +484,7 @@ LastCrashedWindow::LastCrashedWindow(
 	});
 	_saveReport.setText(u"SAVE TO FILE"_q);
 	connect(&_saveReport, &QPushButton::clicked, [=] { saveReport(); });
-	_getApp.setText(u"GET THE LATEST VERSION OF RURIGRAM"_q);
+	_getApp.setText(u"获取最新版 RuriGram"_q);
 	connect(&_getApp, &QPushButton::clicked, [=] {
 		QDesktopServices::openUrl(u"https://github.com/kurumiZafkiel12/RuriGram"_q);
 	});
@@ -492,9 +492,9 @@ LastCrashedWindow::LastCrashedWindow(
 	_send.setText(u"SEND CRASH REPORT"_q);
 	connect(&_send, &QPushButton::clicked, [=] { sendReport(); });
 
-	_sendSkip.setText(u"SKIP"_q);
+	_sendSkip.setText(u"跳过"_q);
 	connect(&_sendSkip, &QPushButton::clicked, [=] { processContinue(); });
-	_continue.setText(u"CONTINUE"_q);
+	_continue.setText(u"继续"_q);
 	connect(&_continue, &QPushButton::clicked, [=] { processContinue(); });
 
 	QRect scr(QApplication::primaryScreen()->availableGeometry());
@@ -912,7 +912,7 @@ void LastCrashedWindow::updateControls() {
 		h += _networkSettings.height() + padding;
 	}
 
-	QSize s(2 * padding + QFontMetrics(_label.font()).horizontalAdvance(u"Last time RuriGram was not closed properly."_q) + padding + _networkSettings.width(), h);
+	QSize s(2 * padding + QFontMetrics(_label.font()).horizontalAdvance(u"RuriGram 上次未正常退出。"_q) + padding + _networkSettings.width(), h);
 	if (s == size()) {
 		resizeEvent(0);
 	} else {
@@ -965,7 +965,7 @@ void LastCrashedWindow::setUpdatingState(UpdatingState state, bool force) {
 		_updaterData->state = state;
 		switch (state) {
 		case UpdatingLatest:
-			_updating.setText(u"Latest version is installed."_q);
+			_updating.setText(u"已安装最新版本。"_q);
 			if (_sendingState == SendingNoReport) {
 				InvokeQueued(this, [=] { processContinue(); });
 			} else {
@@ -983,10 +983,10 @@ void LastCrashedWindow::setUpdatingState(UpdatingState state, bool force) {
 			}
 		break;
 		case UpdatingCheck:
-			_updating.setText(u"Checking for updates..."_q);
+			_updating.setText(u"正在检查更新…"_q);
 		break;
 		case UpdatingFail:
-			_updating.setText(u"Update check failed :("_q);
+			_updating.setText(u"检查更新失败。"_q);
 		break;
 		}
 		updateControls();
@@ -999,7 +999,7 @@ void LastCrashedWindow::setDownloadProgress(qint64 ready, qint64 total) {
 	qint64 readyTenthMb = (ready * 10 / (1024 * 1024)), totalTenthMb = (total * 10 / (1024 * 1024));
 	QString readyStr = QString::number(readyTenthMb / 10) + '.' + QString::number(readyTenthMb % 10);
 	QString totalStr = QString::number(totalTenthMb / 10) + '.' + QString::number(totalTenthMb % 10);
-	QString res = u"Downloading update {ready} / {total} MB.."_q.replace(qstr("{ready}"), readyStr).replace(qstr("{total}"), totalStr);
+	QString res = u"正在下载更新 {ready} / {total} MB…"_q.replace(qstr("{ready}"), readyStr).replace(qstr("{total}"), totalStr);
 	if (_updaterData->newVersionDownload != res) {
 		_updaterData->newVersionDownload = res;
 		_updating.setText(_updaterData->newVersionDownload);
