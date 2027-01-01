@@ -86,6 +86,8 @@ const auto kMeta = BuildHelper({
 	.icon = &st::menuIconAstraGram,
 }, [](SectionBuilder &builder) {
 	buildCategories(builder);
+	builder.addDividerText(rpl::single(
+		u"玻璃强度与气泡圆角即时生效。头像圆角、宽消息倍率及动态显示设置需要重启。"_q));
 	builder.addSubsectionTitle(tr::extras_SettingsMoreTitle());
 	builder.addSectionButton({
 		.id = u"extras/cat/general"_q,

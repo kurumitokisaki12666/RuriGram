@@ -198,7 +198,7 @@ Fields customFields() {
 	addField(fields, "hideSimilarChannels", settings,
 		&S::hideSimilarChannels, &S::setHideSimilarChannels);
 	addField(fields, "messageBubbleRadius", settings,
-		&S::messageBubbleRadius, &S::setMessageBubbleRadius, Ui::kBubbleRadiusSliderMin, Ui::kBubbleRadiusSliderMax, true);
+		&S::messageBubbleRadius, &S::setMessageBubbleRadius, Ui::kBubbleRadiusSliderMin, Ui::kBubbleRadiusSliderMax);
 	addField(fields, "disableOpenLinkWarning", settings,
 		&S::disableOpenLinkWarning, &S::setDisableOpenLinkWarning);
 	addField(fields, "wideMultiplier", settings,
@@ -346,13 +346,13 @@ Fields customFields() {
 	addField(fields, "showMessageShot", settings,
 		&S::showMessageShot, &S::setShowMessageShot);
 	addField(fields, "filterZalgo", settings,
-		&S::filterZalgo, &S::setFilterZalgo, 0, 0, true);
+		&S::filterZalgo, &S::setFilterZalgo);
 	addField(fields, "autoSpaceSending", settings,
 		&S::autoSpaceSending, &S::setAutoSpaceSending);
 	addField(fields, "autoSpaceEditing", settings,
 		&S::autoSpaceEditing, &S::setAutoSpaceEditing);
 	addField(fields, "autoSpaceReceiving", settings,
-		&S::autoSpaceReceiving, &S::setAutoSpaceReceiving, 0, 0, true);
+		&S::autoSpaceReceiving, &S::setAutoSpaceReceiving);
 	addField(fields, "stickerConfirmation", settings,
 		&S::stickerConfirmation, &S::setStickerConfirmation);
 	addField(fields, "gifConfirmation", settings,

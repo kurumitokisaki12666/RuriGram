@@ -346,7 +346,6 @@ void BuildWideMessagesMultiplier(
 				previewState->widget->setBubbleRadius(index);
 			}
 			ExtrasSettings::getInstance().setMessageBubbleRadius(index);
-			ShowRestartPrompt(controller);
 		},
 		.formatLabel = [](int index) {
 			return QString::number(index);

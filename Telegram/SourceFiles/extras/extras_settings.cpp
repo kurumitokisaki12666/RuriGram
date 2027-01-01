@@ -763,6 +763,8 @@ void ExtrasSettings::setHideSimilarChannels(bool val) {
 void ExtrasSettings::setMessageBubbleRadius(int val) {
 	if (_messageBubbleRadius.current() == val) return;
 	_messageBubbleRadius = val;
+	Ui::SetAppliedBubbleRadius(val);
+	repaintApp();
 	save();
 }
 

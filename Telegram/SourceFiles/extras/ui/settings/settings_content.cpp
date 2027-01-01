@@ -43,14 +43,14 @@ void buildArchive(SectionBuilder &builder, ExtrasSectionBuilder &extras) {
 
 void buildText(SectionBuilder &builder, ExtrasSectionBuilder &extras) {
 	const auto settings = &ExtrasSettings::getInstance();
-	const auto controller = builder.controller();
+	builder.addDividerText(rpl::single(
+		u"文字处理对新加载的内容立即生效。已经显示的消息和名称可能需要重新加载。"_q));
 	extras.addToggle({
 		.id = u"extras/filterZalgo"_q,
 		.title = tr::extras_FilterZalgo(),
 		.getter = [=] { return settings->filterZalgo(); },
 		.setter = [=](bool enabled) {
 			settings->setFilterZalgo(enabled);
-			ShowRestartPrompt(controller);
 		},
 	});
 
@@ -72,7 +72,6 @@ void buildText(SectionBuilder &builder, ExtrasSectionBuilder &extras) {
 		.getter = [=] { return settings->autoSpaceReceiving(); },
 		.setter = [=](bool enabled) {
 			settings->setAutoSpaceReceiving(enabled);
-			ShowRestartPrompt(controller);
 		},
 	});
 }
