@@ -2143,7 +2143,7 @@ void FillContextMenuItems(
 						const auto item = owner->message(itemId);
 						if (item && !list->showCopyRestriction(item)) {
 							TextUtilities::SetClipboardText(
-								TextForMimeData::Rich(item->originalText()));
+								TextForMimeData::Rich(TextWithEntities(item->originalText())));
 						}
 					}, &st::menuIconCopy);
 				}
