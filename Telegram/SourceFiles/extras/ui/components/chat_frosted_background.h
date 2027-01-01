@@ -49,6 +49,8 @@ private:
 		bool captured = false;
 		QImage blurred;
 		QImage refracted;
+		QImage scaled;
+		bool scaledValid = false;
 		QRect refractedArea;
 		QRgb refractedTint = 0;
 		uint64_t generation = 0;

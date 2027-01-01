@@ -11,6 +11,7 @@
 #include <QtWidgets/QWidget>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <utility>
 
 namespace ExtrasUi {
@@ -36,6 +37,9 @@ constexpr auto kLightTintOpacity = 0.12;
 	return std::hypot(ox, oy) + std::min(std::max(qx, qy), 0.0f) - r;
 }
 
+// Each dispersed ray contributes just one component. The central sample
+// needs all three. Preserve the reference interpolation and truncation order.
+template <int Channel = -1>
 [[nodiscard]] inline QRgb sampleBilinear(
 		const QImage &img,
 		float x,
@@ -64,6 +68,14 @@ constexpr auto kLightTintOpacity = 0.12;
 	const auto lerp = [](int a, int b, float t) {
 		return a + (b - a) * t;
 	};
+	if constexpr (Channel >= 0) {
+		const auto component = [](QRgb value) {
+			return int((value >> Channel) & 255U);
+		};
+		const auto top = lerp(component(p00), component(p10), fx);
+		const auto bottom = lerp(component(p01), component(p11), fx);
+		return QRgb(int(lerp(top, bottom, fy))) << Channel;
+	}
 	const auto r0 = lerp(qRed(p00), qRed(p10), fx);
 	const auto r1 = lerp(qRed(p01), qRed(p11), fx);
 	const auto g0 = lerp(qGreen(p00), qGreen(p10), fx);
@@ -216,7 +228,12 @@ bool ChatFrostedBackground::refreshTile(Tile &tile) {
 			sample = crop(tile.area);
 		}
 	}
-	if (sample == tile.sample) return false;
+	// RGB32 captures are tightly packed. Compare their bytes without
+	// converting pixel formats or comparing auxiliary image metadata.
+	if (sample.size() == tile.sample.size()
+		&& !std::memcmp(sample.constBits(), tile.sample.constBits(), sample.sizeInBytes())) {
+		return false;
+	}
 	tile.sample.swap(sample);
 	const auto radius = (_intensity * kBlurRadius + 25) / 50;
 	tile.blurred = radius ? Images::BlurLargeImage(tile.sample.copy(), radius) : tile.sample;
@@ -255,6 +272,7 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 		const auto sh = std::max(1, (area.height() + kDownsample - 1) / kDownsample);
 		const auto fullPill = (area.height() <= 72);
 		const auto tintKey = tint.rgba();
+		auto useScaled = false;
 
 		if (i->refractedGeneration != i->generation
 			|| i->refractedArea != area
@@ -329,12 +347,15 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 			const auto cw = centerImg.width();
 			const auto ch = centerImg.height();
 			const auto boostNum = darkTint ? 266 : 264; // ~1.04 / 1.03 fixed-point (/256)
+			const auto firstX = int(offX + 0.5f);
+			const auto firstY = int(offY + 0.5f);
+			const auto lastX = cw - 1;
 			for (auto y = 0; y < sh; ++y) {
 				auto *dst = reinterpret_cast<QRgb*>(i->refracted.scanLine(y));
-				const auto sy = std::clamp(int(offY + y + 0.5f), 0, ch - 1);
+				const auto sy = std::min(firstY + y, ch - 1);
 				const auto *srcRow = reinterpret_cast<const QRgb*>(centerImg.constScanLine(sy));
 				for (auto x = 0; x < sw; ++x) {
-					const auto sx = std::clamp(int(offX + x + 0.5f), 0, cw - 1);
+					const auto sx = std::min(firstX + x, lastX);
 					const auto c = srcRow[sx];
 					const auto r = std::min(255, ((qRed(c) * boostNum) >> 8) + 4);
 					const auto g = std::min(255, ((qGreen(c) * boostNum) >> 8) + 4);
@@ -347,9 +368,9 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 			for (const auto &e : i->bezelLut) {
 				const auto sx0 = offX + e.x + 0.5f;
 				const auto sy0 = offY + e.y + 0.5f;
-				const auto cR = sampleBilinear(i->sample, sx0 - e.dxR, sy0 - e.dyR);
-				const auto cG = sampleBilinear(i->sample, sx0 - e.dxG, sy0 - e.dyG);
-				const auto cB = sampleBilinear(i->sample, sx0 - e.dxB, sy0 - e.dyB);
+				const auto cR = sampleBilinear<16>(i->sample, sx0 - e.dxR, sy0 - e.dyR);
+				const auto cG = sampleBilinear<8>(i->sample, sx0 - e.dxG, sy0 - e.dyG);
+				const auto cB = sampleBilinear<0>(i->sample, sx0 - e.dxB, sy0 - e.dyB);
 				const auto core = sampleBilinear(centerImg, sx0, sy0);
 				const auto invW = 1.0f - e.mixW;
 				const auto r = qRed(core) * invW + qRed(cR) * e.mixW;
@@ -366,8 +387,23 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 			i->refractedGeneration = i->generation;
 			i->refractedArea = area;
 			i->refractedTint = tintKey;
+			i->scaledValid = false;
+		} else if (p.deviceTransform().type() <= QTransform::TxTranslate
+				&& int64(area.width()) * area.height() <= 512 * 1024) {
+			// Build only on reuse. Moving surfaces keep the downsampled path.
+			if (!i->scaledValid) {
+				if (i->scaled.size() != area.size()) {
+					i->scaled = QImage(area.size(), QImage::Format_RGB32);
+				}
+				auto cached = QPainter(&i->scaled);
+				cached.setRenderHint(QPainter::SmoothPixmapTransform);
+				cached.drawImage(QRectF(i->scaled.rect()), i->refracted);
+				i->scaledValid = true;
+			}
+			useScaled = true;
 		}
-		p.drawImage(QRectF(area), i->refracted);
+		if (useScaled) p.drawImage(area.topLeft(), i->scaled);
+		else p.drawImage(QRectF(area), i->refracted);
 	} else {
 		p.drawImage(tileRect, i->blurred);
 	}
