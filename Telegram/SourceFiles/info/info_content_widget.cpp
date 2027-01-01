@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/info_content_widget.h"
 
 #include "extras/features/window_material/window_material.h"
+#include "extras/features/sidebar_wallpaper.h"
 #include "api/api_who_reacted.h"
 #include "boxes/peer_list_box.h"
 #include "data/data_chat.h"
@@ -88,6 +89,9 @@ ContentWidget::ContentWidget(
 
 	setAttribute(Qt::WA_OpaquePaintEvent, _controller->wrap() != Wrap::Layer);
 	ExtrasFeatures::WindowMaterial::watchSurface(this);
+	ExtrasFeatures::SidebarWallpaper::changes() | rpl::on_next([=] {
+		update();
+	}, lifetime());
 	// 资料等区块既能弹层也能放侧栏，按对话框标准绘制行；设置页没有弹层形态。
 	if (_controller->section().type() != Section::Type::Settings) {
 		Ui::MarkFlatRowHover(this);
@@ -169,7 +173,18 @@ bool ContentWidget::isStackBottom() const {
 }
 
 void ContentWidget::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	auto p = Painter(this);
+	// Settings (including Extras) and info layers own their background.
+	if ((_controller->section().type() == Section::Type::Settings
+			|| _controller->wrap() == Wrap::Layer)
+		&& ExtrasFeatures::SidebarWallpaper::isActive()) {
+		const auto area = e->rect();
+		p.fillRect(area, _bg->c);
+		if (ExtrasFeatures::SidebarWallpaper::paint(
+				p, _controller->parentController(), size(), area, true)) {
+			return;
+		}
+	}
 	if (_paintPadding.isNull()) {
 		p.fillRect(e->rect(), ExtrasFeatures::WindowMaterial::surfaceColor(this, _bg->c));
 	} else {

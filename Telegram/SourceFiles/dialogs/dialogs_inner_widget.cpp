@@ -1230,11 +1230,10 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 		Window::GifPauseReason::Any);
 	auto fullWidth = width();
 	const auto r = e->rect();
-	const auto sidebarBgActive = !_savedSublists
-		&& !_openedForum
-		&& ExtrasFeatures::SidebarWallpaper::isActive();
+	const auto sidebarBgActive = ExtrasFeatures::SidebarWallpaper::isActive();
 	if (sidebarBgActive) {
-		// Paint the fixed sidebar wallpaper directly inside InnerWidget (main list only, never popups!).
+		// Cover the entire dirty region, including opaque forum and saved sublists.
+		p.fillRect(r, st::dialogsBg);
 		const auto host = parentWidget() ? parentWidget()->parentWidget() : nullptr;
 		const auto hostSize = host ? host->size() : size();
 		const auto offset = host ? mapTo(host, QPoint()) : QPoint();
@@ -2374,9 +2373,7 @@ void InnerWidget::paintPeerSearchResult(
 }
 
 QBrush InnerWidget::currentBg() const {
-	if (!_savedSublists
-		&& !_openedForum
-		&& ExtrasFeatures::SidebarWallpaper::isActive()) {
+	if (ExtrasFeatures::SidebarWallpaper::isActive()) {
 		return Qt::transparent;
 	}
 	return ExtrasFeatures::WindowMaterial::surfaceColor(this, anim::brush(

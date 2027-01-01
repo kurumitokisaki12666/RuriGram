@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "extras/ui/components/window_appearance.h"
 #include "extras/extras_settings.h"
 #include "extras/features/window_material/window_material.h"
+#include "extras/features/sidebar_wallpaper.h"
 
 #include "api/api_updates.h"
 #include "storage/localstorage.h"
@@ -426,11 +427,21 @@ MainWindow::MainWindow(not_null<Controller*> controller)
 	_body->setObjectName(u"window.body"_q);
 	_body->setAttribute(Qt::WA_OpaquePaintEvent);
 	ExtrasFeatures::WindowMaterial::watchSurface(_body.data());
+	// Body is shared by first show, autostart and tray restore.
+	ExtrasFeatures::SidebarWallpaper::changes() | rpl::on_next([=] {
+		_body->update();
+	}, _body->lifetime());
 	_body->paintRequest() | rpl::on_next([=](QRect clip) {
-		if (ExtrasFeatures::WindowMaterial::isActive(_body)) {
-			return;
+		namespace Wall = ExtrasFeatures::SidebarWallpaper;
+		const auto &wall = Wall::state();
+		auto p = QPainter(_body);
+		if (wall.mode == Wall::Mode::CustomImage && !wall.preview.isNull()) {
+			p.fillRect(clip, st::windowBg->c);
+			Wall::paintImageWithCrop(p, wall.preview, _body->size(), wall.focusX, wall.focusY, wall.zoom);
+		} else if (!ExtrasFeatures::WindowMaterial::isActive(_body)
+			|| _body->testAttribute(Qt::WA_OpaquePaintEvent)) {
+			p.fillRect(clip, st::windowBg->c);
 		}
-		QPainter(_body).fillRect(clip, palette().color(QPalette::Window));
 	}, _body->lifetime());
 	ExtrasFeatures::WindowMaterial::initialize(this);
 	style::PaletteChanged(

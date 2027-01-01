@@ -14,6 +14,9 @@
 #include <QtCore/QSettings>
 #include <QtCore/QStandardPaths>
 #include <QtGui/QImage>
+#include <QtGui/QImageReader>
+#include <QtCore/QVariantAnimation>
+#include "ui/image/image_prepare.h"
 #include <QtGui/QPixmap>
 #include <algorithm>
 
@@ -29,6 +32,9 @@ struct State {
 	Mode mode = Mode::SharedWithChat;
 	QString customPath;
 	QImage customImage;
+	QImage preview;
+	qreal fade = 1.;
+	int revision = 0;
 	qreal focusX = 0.5;
 	qreal focusY = 0.5;
 	qreal zoom = 1.0;
@@ -46,6 +52,48 @@ struct State {
 	bool cachedScrim = false;
 };
 
+inline void loadBackground(State &s) {
+	const auto revision = ++s.revision;
+	const auto path = s.customPath;
+	crl::async([path, revision, ptr = &s] {
+		auto reader = QImageReader(path);
+		if (reader.size().isValid() && reader.supportsOption(QImageIOHandler::ScaledSize)) {
+			reader.setScaledSize(reader.size().scaled(320, 320, Qt::KeepAspectRatio));
+			auto small = reader.read();
+			if (!small.isNull()) {
+				crl::on_main([=] {
+					if (ptr->revision != revision) return;
+					ptr->customImage = ptr->preview = Images::BlurLargeImage(small.copy(), 2);
+					ptr->changes.fire({});
+				});
+			}
+		}
+		const auto image = QImage(path);
+		if (image.isNull()) return;
+		crl::on_main([=] {
+			if (ptr->revision != revision) return;
+			ptr->customImage = image;
+			if (ptr->preview.isNull()) {
+				ptr->preview = Images::BlurLargeImage(
+					image.scaled(320, 320, Qt::KeepAspectRatio), 2);
+			}
+			auto fade = new QVariantAnimation();
+			fade->setDuration(180);
+			fade->setStartValue(0.);
+			fade->setEndValue(1.);
+			QObject::connect(fade, &QVariantAnimation::valueChanged, fade, [=](const QVariant &v) {
+				if (ptr->revision != revision) return;
+				ptr->fade = v.toReal();
+				ptr->cachedPixmap = QPixmap();
+				ptr->changes.fire({});
+			});
+			ptr->fade = 0.;
+			ptr->changes.fire({});
+			fade->start(QAbstractAnimation::DeleteWhenStopped);
+		});
+	});
+}
+
 [[nodiscard]] inline State &state() {
 	static State instance;
 	if (!instance.loaded) {
@@ -62,7 +110,7 @@ struct State {
 		instance.focusY = std::clamp(s.value(u"focusY"_q, 0.5).toDouble(), 0.0, 1.0);
 		instance.zoom = std::clamp(s.value(u"zoom"_q, 1.0).toDouble(), 1.0, 2.5);
 		if (!instance.customPath.isEmpty() && QFileInfo::exists(instance.customPath)) {
-			instance.customImage.load(instance.customPath);
+			loadBackground(instance);
 		}
 	}
 	return instance;
@@ -123,6 +171,9 @@ inline bool setCustomImage(const QString &path) {
 		return false;
 	}
 	auto &st = state();
+	++st.revision;
+	st.fade = 1.;
+	st.preview = Images::BlurLargeImage(img.scaled(320, 320, Qt::KeepAspectRatio), 2);
 	st.customPath = path;
 	st.customImage = std::move(img);
 	st.mode = Mode::CustomImage;
@@ -183,6 +234,8 @@ inline bool paint(
 	}
 	auto &st = state();
 	const auto dark = Ui::IsDarkPalette(*style::main_palette::get());
+	auto scrim = ::st::windowBg->c;
+	scrim.setAlpha(dark ? 118 : 96);
 	const QImage *srcImg = nullptr;
 	if (st.mode == Mode::CustomImage && !st.customImage.isNull()) {
 		srcImg = &st.customImage;
@@ -205,14 +258,19 @@ inline bool paint(
 			|| st.cachedDark != dark
 			|| st.cachedScrim != addReadabilityScrim) {
 			st.cachedPixmap = QPixmap(hostSize);
-			st.cachedPixmap.fill(Qt::black);
+			st.cachedPixmap.fill(::st::windowBg->c);
 			{
 				QPainter cp(&st.cachedPixmap);
+				if (st.mode == Mode::CustomImage && st.fade < 1.) {
+					paintImageWithCrop(cp, st.preview, hostSize, st.focusX, st.focusY, st.zoom);
+					cp.setOpacity(st.fade);
+				}
 				paintImageWithCrop(cp, *srcImg, hostSize, st.focusX, st.focusY, st.zoom);
+				cp.setOpacity(1.);
 				if (addReadabilityScrim) {
 					cp.fillRect(
 						QRect(QPoint(), hostSize),
-						dark ? QColor(12, 14, 20, 118) : QColor(255, 255, 255, 96));
+						scrim);
 				}
 			}
 			st.cachedHostSize = hostSize;
@@ -240,7 +298,7 @@ inline bool paint(
 		area,
 		controller->isGifPausedAtLeastFor(Window::GifPauseReason::Any));
 	if (addReadabilityScrim) {
-		p.fillRect(area, dark ? QColor(12, 14, 20, 118) : QColor(255, 255, 255, 96));
+		p.fillRect(area, scrim);
 	}
 	p.restore();
 	return true;
