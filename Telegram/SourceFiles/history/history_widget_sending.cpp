@@ -69,6 +69,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/qt_signal_producer.h"
 #include "base/qt/qt_key_modifiers.h"
 #include "base/unixtime.h"
+#include "data/data_chat_participant_status.h"
 #include "base/call_delayed.h"
 #include "data/business/data_shortcut_messages.h"
 #include "data/components/credits.h"
@@ -836,6 +837,43 @@ void HistoryWidget::sendWithModifiers(Qt::KeyboardModifiers modifiers) {
 	send({ .handleSupportSwitch = Support::HandleSwitch(modifiers) });
 }
 
+namespace {
+
+// Hold a value snapshot, never the compose widget or whichever chat is active later.
+struct LocalTextToken {
+	rpl::lifetime lifetime;
+	bool cancelled = false;
+};
+
+void QueueLocalText(
+		not_null<Main::Session*> session,
+		PeerId peerId,
+		TimeId target,
+		Api::MessageToSend message,
+		std::shared_ptr<LocalTextToken> cancel) {
+	if (cancel->cancelled) return;
+	const auto remaining = int64(target) - base::unixtime::now();
+	if (remaining > 0) {
+		base::call_delayed(std::min<int64>(remaining, 60) * 1000, session, [=] {
+			QueueLocalText(session, peerId, target, message, cancel);
+		});
+		return;
+	}
+	const auto history = session->data().historyLoaded(peerId);
+	if (!history || history != message.action.history || remaining < -300
+		|| history->peer->starsPerMessageChecked()
+		|| !Data::CanSendTexts(history->peer)
+		|| !history->forwardDraft(MsgId(), PeerId()).ids.empty()) {
+		LOG(("RuriGram: local scheduled text cancelled after destination or timing check"));
+		return;
+	}
+	message.action.clearDraft = false;
+	message.action.options.scheduled = 0;
+	session->api().sendMessage(std::move(message));
+}
+
+} // namespace
+
 void HistoryWidget::sendScheduled(Api::SendOptions initialOptions) {
 	if (!_list) {
 		return;
@@ -853,7 +891,39 @@ void HistoryWidget::sendScheduled(Api::SendOptions initialOptions) {
 			_list,
 			controller()->uiShow(),
 			sendButtonDefaultDetails(),
-			[=](Api::SendOptions options) { send(options); },
+			[=, original = _history](Api::SendOptions options) {
+				if (!_history || _history != original) return;
+				auto &settings = ExtrasSettings::getInstance();
+				if (!settings.localTextSchedule() || !options.scheduled
+					|| options.scheduled == Api::kScheduledUntilOnlineTimestamp
+					|| options.scheduleRepeatPeriod || options.shortcutId || options.price
+					|| _editMsgId || shownRichMessage() || _voiceRecordBar->isListenState()
+					|| _history->asForum() || replyTo().messageId
+					|| !_history->forwardDraft(MsgId(), PeerId()).ids.empty()) {
+					send(options);
+					return;
+				}
+				auto message = Api::MessageToSend(prepareSendAction(options));
+				message.textWithTags = _field->getTextWithAppliedMarkdown();
+				if (message.textWithTags.text.trimmed().isEmpty()
+					|| _peer->starsPerMessageChecked()
+					|| session().ephemeralMessages().wouldSend(message)) {
+					controller()->showToast(u"此消息不支持本地定时发送"_q);
+					return;
+				}
+				if (_preview) message.webPage = _preview->draft();
+				auto cancel = std::make_shared<LocalTextToken>();
+				settings.localTextScheduleChanges() | rpl::on_next(
+					[weak = std::weak_ptr<LocalTextToken>(cancel)](bool enabled) {
+						if (!enabled) {
+							if (const auto token = weak.lock()) token->cancelled = true;
+						}
+					}, cancel->lifetime);
+				QueueLocalText(&session(), _peer->id, options.scheduled, std::move(message), cancel);
+				clearFieldText();
+				saveDraftWithTextNow();
+				controller()->showToast(u"已在本机定时。退出程序、退出账号或关闭开关将取消发送。"_q);
+			},
 			initialOptions));
 }
 

@@ -151,6 +151,12 @@ const auto kMeta = BuildHelper({
 		.onClick = [=] { controller->show(Box(EditProxyDns)); },
 	});
 	builder.addDividerText(rpl::single(u"系统 DNS 优先。自定义地址需支持 DNS JSON，未配置时使用内置解析器。"_q));
+	extras.addSettingToggle({
+		.id = u"extras/localTextSchedule"_q,
+		.title = rpl::single(u"普通文本在本机定时发送（退出或关闭开关即取消）"_q),
+		.getter = &ExtrasSettings::localTextSchedule,
+		.setter = &ExtrasSettings::setLocalTextSchedule,
+	});
 	BuildOtherThings(builder);
 });
 

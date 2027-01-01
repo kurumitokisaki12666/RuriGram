@@ -1486,6 +1486,12 @@ void ExtrasSettings::setCustomDoH(QString val) {
 	save();
 }
 
+void ExtrasSettings::setLocalTextSchedule(bool val) {
+	if (_localTextSchedule.current() == val) return;
+	_localTextSchedule = val;
+	save();
+}
+
 void ExtrasSettings::setAvatarCorners(int val) {
 	if (_avatarCorners.current() == val) return;
 	_avatarCorners = val;
@@ -1662,6 +1668,7 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"useSystemDNS", s._useSystemDNS.current()},
 		{"useCustomDoH", s._useCustomDoH.current()},
 		{"customDoH", s._customDoH.current()},
+		{"localTextSchedule", s._localTextSchedule.current()},
 		{"avatarCorners", s._avatarCorners.current()},
 		{"singleCornerRadius", s._singleCornerRadius.current()},
 		{"streamerModeSettings", streamerAccounts},
@@ -1850,6 +1857,7 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._useSystemDNS = j.value("useSystemDNS", defaults._useSystemDNS.current());
 	s._useCustomDoH = j.value("useCustomDoH", defaults._useCustomDoH.current());
 	s._customDoH = j.value("customDoH", defaults._customDoH.current());
+	s._localTextSchedule = j.value("localTextSchedule", defaults._localTextSchedule.current());
 	s._avatarCorners = j.value("avatarCorners", defaults._avatarCorners.current());
 	s._singleCornerRadius = j.value("singleCornerRadius", defaults._singleCornerRadius.current());
 	if (const auto accounts = j.find("streamerModeSettings");

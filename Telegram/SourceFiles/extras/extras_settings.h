@@ -615,6 +615,10 @@ public:
 	[[nodiscard]] rpl::producer<QString> customDoHValue() const { return _customDoH.value(); }
 	[[nodiscard]] rpl::producer<QString> customDoHChanges() const { return _customDoH.changes(); }
 	void setCustomDoH(QString val);
+	[[nodiscard]] bool localTextSchedule() const { return _localTextSchedule.current(); }
+	[[nodiscard]] rpl::producer<bool> localTextScheduleValue() const { return _localTextSchedule.value(); }
+	[[nodiscard]] rpl::producer<bool> localTextScheduleChanges() const { return _localTextSchedule.changes(); }
+	void setLocalTextSchedule(bool val);
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
@@ -963,6 +967,7 @@ private:
 	rpl::variable<bool> _useSystemDNS = false;
 	rpl::variable<bool> _useCustomDoH = false;
 	rpl::variable<QString> _customDoH = QString();
+	rpl::variable<bool> _localTextSchedule = false;
 	rpl::variable<int> _avatarCorners = 23;
 	rpl::variable<bool> _singleCornerRadius = false;
 	std::optional<bool> _initialStreamerEnabled;

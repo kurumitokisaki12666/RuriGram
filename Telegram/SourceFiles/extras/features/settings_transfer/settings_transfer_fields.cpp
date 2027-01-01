@@ -385,6 +385,8 @@ Fields customFields() {
 		&S::useCustomDoH, &S::setUseCustomDoH);
 	addField(fields, "customDoH", settings,
 		&S::customDoH, &S::setCustomDoH);
+	addField(fields, "localTextSchedule", settings,
+		&S::localTextSchedule, &S::setLocalTextSchedule);
 	addField(fields, "avatarCorners", settings,
 		&S::avatarCorners, &S::setAvatarCorners, 0, 23, true);
 	addField(fields, "singleCornerRadius", settings,
