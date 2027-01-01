@@ -1,3 +1,4 @@
+#include <map>
 #include "extras/ui/context_menu/context_menu.h"
 
 #include "apiwrap.h"
@@ -825,21 +826,21 @@ bool canRepeatMessage(HistoryItem *item) {
 	return Data::CanSend(thread, item->requiredSendRight(), false);
 }
 
-bool canRepeatMessageWithoutQuote(not_null<HistoryItem*> item) {
-	if (!canRepeatMessage(item)) {
-		return false;
+HistoryItem *repeatSource(HistoryItem *item) {
+	if (!canRepeatMessage(item)) return nullptr;
+	if (const auto group = item->history()->owner().groups().find(item)) {
+		HistoryItem *source = nullptr;
+		for (const auto part : group->items) {
+			if (part->originalText().text.trimmed().isEmpty()) continue;
+			if (source) return nullptr;
+			source = part.get();
+		}
+		return canRepeatMessage(source) ? source : nullptr;
 	}
-	const auto history = item->history();
-	if (item->richPage()) {
-		return history->session().premium()
-			&& history->peer->allowsForwarding()
-			&& !history->peer->isExtrasNoForwards()
-			&& !item->isExtrasNoForwards();
-	}
+	if (item->groupId()) return nullptr; // Incomplete album: do not guess.
 	const auto media = item->media();
-	return (!media || media->webpage())
-		? !item->originalText().text.isEmpty()
-		: (media->photo() || media->document());
+	const auto sticker = media && media->document() && media->document()->sticker();
+	return (sticker || !item->originalText().text.trimmed().isEmpty()) ? item : nullptr;
 }
 
 } // namespace
@@ -848,19 +849,24 @@ void AddRepeatMessageAction(
 		not_null<Ui::PopupMenu*> menu,
 		HistoryItem *item,
 		HistoryView::Context context,
-		bool asGroup) {
-	if (!canRepeatMessage(item)) {
-		return;
-	}
+		bool /*asGroup*/) {
+	const auto source = repeatSource(item);
+	if (!source) return;
 	const auto &settings = ExtrasSettings::getInstance();
 	const auto history = item->history();
 	const auto peer = history->peer;
 	const auto itemId = item->fullId();
-	const auto repeat = [=](
-			not_null<HistoryItem*> currentItem,
-			bool forceNoQuote) {
+	const auto sourceId = source->fullId();
+	const auto sourceText = source->originalText().text;
+	const auto repeat = [=] {
 		const auto session = &history->session();
-		const auto itemId = currentItem->fullId();
+		const auto currentItem = repeatSource(history->owner().message(itemId));
+		if (!currentItem || currentItem->fullId() != sourceId
+			|| currentItem->originalText().text != sourceText) return;
+		static auto recent = std::map<std::pair<Main::Session*, FullMsgId>, crl::time>();
+		const auto now = crl::now();
+		std::erase_if(recent, [=](const auto &entry) { return now - entry.second >= 2000; });
+		if (!recent.emplace(std::make_pair(session, sourceId), now).second) return;
 
 		const auto shiftPressed = base::IsShiftPressed();
 		const auto inRepliesView = (context == HistoryView::Context::Replies);
@@ -871,13 +877,6 @@ void AddRepeatMessageAction(
 		const auto sendAs = (peer->isUser() || peer->isChat() || history->peer->isMonoforum())
 			? nullptr
 			: session->sendAsPeers().resolveChosen(peer).get();
-
-		const auto noForwards = !history->peer->allowsForwarding()
-			|| history->peer->isExtrasNoForwards()
-			|| currentItem->isExtrasNoForwards();
-		const auto useNoQuote = forceNoQuote || shiftPressed
-			|| (inRepliesView && !history->peer->isForum())
-			|| noForwards;
 
 		auto action = Api::SendAction(
 			history,
@@ -897,49 +896,6 @@ void AddRepeatMessageAction(
 			action.replyTo.messageId = replyTo.messageId;
 		}
 
-		if (!useNoQuote) {
-			const auto forwardDraft = Data::ForwardDraft{
-				.ids = MessageIdsList{ itemId },
-				.options = Data::ForwardOptions::PreserveInfo,
-			};
-			auto resolvedDraft = history->resolveForwardDraft(forwardDraft);
-
-			if (ExtrasForward::isFullExtrasForwardNeeded(currentItem)) {
-				crl::async([=]
-				{
-					ExtrasForward::forwardMessages(session, action, false, resolvedDraft);
-				});
-			} else if (ExtrasForward::isExtrasForwardNeeded(currentItem)) {
-				crl::async([=]
-				{
-					ExtrasForward::intelligentForward(session, action, resolvedDraft);
-				});
-			} else {
-				session->api().forwardMessages(std::move(resolvedDraft), action, [] {});
-			}
-			return;
-		}
-
-		if (currentItem->richPage() && session->premium() && !noForwards) {
-			if (preserveReply) {
-				crl::async([=] {
-					ExtrasForward::forwardRichMessage(session, itemId, action);
-				});
-				return;
-			}
-			const auto forwardDraft = Data::ForwardDraft{
-				.ids = MessageIdsList{ itemId },
-				.options = Data::ForwardOptions::NoSenderNames,
-			};
-			auto resolvedDraft = history->resolveForwardDraft(forwardDraft);
-			session->api().forwardMessages(
-				std::move(resolvedDraft),
-				action,
-				[] {});
-			return;
-		}
-
-		// 其余情况按原文与原媒体重新发送一条消息。
 		auto message = ApiWrap::MessageToSend(action);
 		if (!currentItem->originalText().text.isEmpty()) {
 			message.textWithTags = {
@@ -949,52 +905,19 @@ void AddRepeatMessageAction(
 			};
 		}
 		const auto media = currentItem->media();
-		if (!media || media->webpage()) {
+		if (media && media->document() && media->document()->sticker()) {
+			Api::SendExistingDocument(std::move(message), media->document());
+		} else {
 			session->api().sendMessage(std::move(message));
-			return;
-		}
-		if (const auto photo = media->photo()) {
-			Api::SendExistingPhoto(std::move(message), photo);
-		} else if (const auto document = media->document()) {
-			Api::SendExistingDocument(std::move(message), document);
 		}
 	};
 
-	if (const auto target = contextMenuTarget(
-			settings.showRepeatMessageInContextMenu(), menu)) {
-		target->addAction(tr::extras_RepeatMessage(tr::now), [=] {
-			const auto current = history->owner().message(itemId);
-			if (canRepeatMessage(current)) {
-				repeat(current, false);
-			}
-		}, &st::extrasRepeatMenuIcon);
+	auto target = contextMenuTarget(settings.showRepeatMessageInContextMenu(), menu);
+	if (!target) {
+		target = contextMenuTarget(settings.showRepeatMessageNoQuoteInContextMenu(), menu);
 	}
-
-	if (settings.showRepeatMessageNoQuoteInContextMenu() == ContextMenuVisibility::Hidden) {
-		return;
-	}
-	const auto ids = asGroup
-		? history->owner().itemOrItsGroup(item)
-		: MessageIdsList{ itemId };
-	const auto resolveCopies = [=] {
-		auto items = history->owner().idsToItems(ids);
-		if (items.size() != ids.size()
-			|| !ranges::all_of(items, canRepeatMessageWithoutQuote)) {
-			return HistoryItemsList();
-		}
-		return items;
-	};
-	if (resolveCopies().empty()) {
-		return;
-	}
-	if (const auto target = contextMenuTarget(
-			settings.showRepeatMessageNoQuoteInContextMenu(), menu)) {
-		target->addAction(tr::extras_RepeatMessageNoQuote(tr::now), [=] {
-			// 点击时重新检查整组，避免消息删除或权限变化后只发送半组。
-			for (const auto current : resolveCopies()) {
-				repeat(current, true);
-			}
-		}, &st::extrasRepeatMenuIcon);
+	if (target) {
+		target->addAction(u"复读"_q, repeat, &st::extrasRepeatMenuIcon);
 	}
 }
 
