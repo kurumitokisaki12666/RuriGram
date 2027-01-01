@@ -13,11 +13,20 @@ extern "C" {
 
 #if defined(_DEBUG) && defined(Q_OS_WIN)
 #include <cstring>
+#if __has_include("extras/debug/glass_baseline.generated.h")
+#include "extras/debug/glass_benchmark.h"
+#define RURI_GLASS_BENCHMARK 1
+#endif
 namespace Extras::SettingsTransfer { int CheckDesktopTransfer(); }
 #endif
 
 int main(int argc, char *argv[]) {
 #if defined(_DEBUG) && defined(Q_OS_WIN)
+#ifdef RURI_GLASS_BENCHMARK
+	if (argc == 2 && !std::strcmp(argv[1], "--benchmark-glass")) {
+		return ExtrasDebug::BenchmarkGlass(argc, argv);
+	}
+#endif
 	// Exercise the actual transfer registry before touching a user's profile.
 	if (argc == 2 && !std::strcmp(argv[1], "--check-desktop-transfer")) {
 		return Extras::SettingsTransfer::CheckDesktopTransfer();
