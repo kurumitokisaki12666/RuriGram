@@ -379,6 +379,12 @@ Fields customFields() {
 		&S::quickAccountSwitch, &S::setQuickAccountSwitch);
 	addField(fields, "retryTransientText", settings,
 		&S::retryTransientText, &S::setRetryTransientText);
+	addField(fields, "useSystemDNS", settings,
+		&S::useSystemDNS, &S::setUseSystemDNS);
+	addField(fields, "useCustomDoH", settings,
+		&S::useCustomDoH, &S::setUseCustomDoH);
+	addField(fields, "customDoH", settings,
+		&S::customDoH, &S::setCustomDoH);
 	addField(fields, "avatarCorners", settings,
 		&S::avatarCorners, &S::setAvatarCorners, 0, 23, true);
 	addField(fields, "singleCornerRadius", settings,

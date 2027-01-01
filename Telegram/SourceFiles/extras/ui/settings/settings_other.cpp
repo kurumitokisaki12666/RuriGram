@@ -10,6 +10,9 @@
 #include "settings/settings_builder.h"
 #include "settings/settings_common.h"
 #include "styles/style_menu_icons.h"
+#include "styles/style_widgets.h"
+#include "ui/widgets/fields/input_field.h"
+#include <QtCore/QUrl>
 #include "styles/style_settings.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/text/text_utilities.h"
@@ -25,6 +28,25 @@ using namespace ExtrasBuilder;
 
 namespace {
 
+
+void EditProxyDns(not_null<Ui::GenericBox*> box) {
+	box->setTitle(rpl::single(u"DoH 地址（HTTPS，无参数）"_q));
+	const auto field = box->addRow(object_ptr<Ui::InputField>(
+		box, st::defaultInputField, Ui::InputField::Mode::SingleLine,
+		rpl::single(u"https://…/dns-query"_q), ExtrasSettings::getInstance().customDoH()));
+	box->addButton(tr::lng_settings_save(), [=] {
+		const auto text = field->getLastText().trimmed();
+		const auto url = QUrl(text, QUrl::StrictMode);
+		if (!url.isValid() || url.scheme() != u"https"_q || url.host().isEmpty()
+			|| !url.userInfo().isEmpty() || url.hasFragment() || url.hasQuery()) {
+			field->showError();
+			return;
+		}
+		ExtrasSettings::getInstance().setCustomDoH(text);
+		box->closeBox();
+	});
+	box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+}
 
 void BuildOtherThings(SectionBuilder &builder) {
 	const auto controller = builder.controller();
@@ -109,6 +131,26 @@ const auto kMeta = BuildHelper({
 		.getter = &ExtrasSettings::retryTransientText,
 		.setter = &ExtrasSettings::setRetryTransientText,
 	});
+	extras.addSettingToggle({
+		.id = u"extras/useSystemDNS"_q,
+		.title = rpl::single(u"代理域名使用系统 DNS（优先，可能暴露查询）"_q),
+		.getter = &ExtrasSettings::useSystemDNS,
+		.setter = &ExtrasSettings::setUseSystemDNS,
+	});
+	extras.addSettingToggle({
+		.id = u"extras/useCustomDoH"_q,
+		.title = rpl::single(u"代理域名使用自定义 DoH（仅 HTTPS JSON）"_q),
+		.getter = &ExtrasSettings::useCustomDoH,
+		.setter = &ExtrasSettings::setUseCustomDoH,
+	});
+	const auto controller = builder.controller();
+	builder.addButton({
+		.id = u"extras/editProxyDns"_q,
+		.title = rpl::single(u"配置 DoH 地址"_q),
+		.icon = { &st::menuIconLink },
+		.onClick = [=] { controller->show(Box(EditProxyDns)); },
+	});
+	builder.addDividerText(rpl::single(u"系统 DNS 优先。自定义地址需支持 DNS JSON，未配置时使用内置解析器。"_q));
 	BuildOtherThings(builder);
 });
 

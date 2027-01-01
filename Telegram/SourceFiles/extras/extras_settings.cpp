@@ -1468,6 +1468,24 @@ void ExtrasSettings::setRetryTransientText(bool val) {
 	save();
 }
 
+void ExtrasSettings::setUseSystemDNS(bool val) {
+	if (_useSystemDNS.current() == val) return;
+	_useSystemDNS = val;
+	save();
+}
+
+void ExtrasSettings::setUseCustomDoH(bool val) {
+	if (_useCustomDoH.current() == val) return;
+	_useCustomDoH = val;
+	save();
+}
+
+void ExtrasSettings::setCustomDoH(QString val) {
+	if (_customDoH.current() == val) return;
+	_customDoH = val;
+	save();
+}
+
 void ExtrasSettings::setAvatarCorners(int val) {
 	if (_avatarCorners.current() == val) return;
 	_avatarCorners = val;
@@ -1641,6 +1659,9 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"chatSearchShortcuts", s._chatSearchShortcuts.current()},
 		{"quickAccountSwitch", s._quickAccountSwitch.current()},
 		{"retryTransientText", s._retryTransientText.current()},
+		{"useSystemDNS", s._useSystemDNS.current()},
+		{"useCustomDoH", s._useCustomDoH.current()},
+		{"customDoH", s._customDoH.current()},
 		{"avatarCorners", s._avatarCorners.current()},
 		{"singleCornerRadius", s._singleCornerRadius.current()},
 		{"streamerModeSettings", streamerAccounts},
@@ -1826,6 +1847,9 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._chatSearchShortcuts = j.value("chatSearchShortcuts", defaults._chatSearchShortcuts.current());
 	s._quickAccountSwitch = j.value("quickAccountSwitch", defaults._quickAccountSwitch.current());
 	s._retryTransientText = j.value("retryTransientText", defaults._retryTransientText.current());
+	s._useSystemDNS = j.value("useSystemDNS", defaults._useSystemDNS.current());
+	s._useCustomDoH = j.value("useCustomDoH", defaults._useCustomDoH.current());
+	s._customDoH = j.value("customDoH", defaults._customDoH.current());
 	s._avatarCorners = j.value("avatarCorners", defaults._avatarCorners.current());
 	s._singleCornerRadius = j.value("singleCornerRadius", defaults._singleCornerRadius.current());
 	if (const auto accounts = j.find("streamerModeSettings");

@@ -65,6 +65,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "media/view/media_view_overlay_widget.h"
 #include "media/view/media_view_open_common.h"
+#include "mtproto/details/mtproto_domain_resolver.h"
 #include "mtproto/mtproto_dc_options.h"
 #include "mtproto/mtproto_config.h"
 #include "mtproto/web_proxy/web_proxy_transport.h"
@@ -446,6 +447,12 @@ void Application::run() {
 
 	DEBUG_LOG(("Application Info: window created..."));
 
+	// Keep the MTProto library independent of application settings.
+	auto &dnsSettings = ExtrasSettings::getInstance();
+	rpl::combine(dnsSettings.useSystemDNSValue(), dnsSettings.useCustomDoHValue(),
+		dnsSettings.customDoHValue()) | rpl::on_next([](bool system, bool custom, QString url) {
+		MTP::details::SetProxyDnsOptions(system, custom ? url : QString());
+	}, _lifetime);
 	startDomain();
 	startTray();
 

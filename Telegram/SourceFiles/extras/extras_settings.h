@@ -603,6 +603,18 @@ public:
 	[[nodiscard]] rpl::producer<bool> retryTransientTextValue() const { return _retryTransientText.value(); }
 	[[nodiscard]] rpl::producer<bool> retryTransientTextChanges() const { return _retryTransientText.changes(); }
 	void setRetryTransientText(bool val);
+	[[nodiscard]] bool useSystemDNS() const { return _useSystemDNS.current(); }
+	[[nodiscard]] rpl::producer<bool> useSystemDNSValue() const { return _useSystemDNS.value(); }
+	[[nodiscard]] rpl::producer<bool> useSystemDNSChanges() const { return _useSystemDNS.changes(); }
+	void setUseSystemDNS(bool val);
+	[[nodiscard]] bool useCustomDoH() const { return _useCustomDoH.current(); }
+	[[nodiscard]] rpl::producer<bool> useCustomDoHValue() const { return _useCustomDoH.value(); }
+	[[nodiscard]] rpl::producer<bool> useCustomDoHChanges() const { return _useCustomDoH.changes(); }
+	void setUseCustomDoH(bool val);
+	[[nodiscard]] QString customDoH() const { return _customDoH.current(); }
+	[[nodiscard]] rpl::producer<QString> customDoHValue() const { return _customDoH.value(); }
+	[[nodiscard]] rpl::producer<QString> customDoHChanges() const { return _customDoH.changes(); }
+	void setCustomDoH(QString val);
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
@@ -948,6 +960,9 @@ private:
 	rpl::variable<bool> _chatSearchShortcuts = false;
 	rpl::variable<bool> _quickAccountSwitch = false;
 	rpl::variable<bool> _retryTransientText = false;
+	rpl::variable<bool> _useSystemDNS = false;
+	rpl::variable<bool> _useCustomDoH = false;
+	rpl::variable<QString> _customDoH = QString();
 	rpl::variable<int> _avatarCorners = 23;
 	rpl::variable<bool> _singleCornerRadius = false;
 	std::optional<bool> _initialStreamerEnabled;

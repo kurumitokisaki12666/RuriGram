@@ -39,6 +39,9 @@ struct ServiceWebRequest {
 	QPointer<QNetworkReply> reply;
 };
 
+// Main-thread settings are published as a snapshot for network threads.
+void SetProxyDnsOptions(bool system, QString endpoint);
+
 class DomainResolver : public QObject {
 public:
 	DomainResolver(Fn<void(

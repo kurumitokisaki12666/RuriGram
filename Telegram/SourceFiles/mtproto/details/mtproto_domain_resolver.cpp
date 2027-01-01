@@ -11,6 +11,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/invoke_queued.h"
 #include "base/call_delayed.h"
 
+#include <QtNetwork/QHostInfo>
+#include <QtCore/QUrlQuery>
+#include <mutex>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonObject>
@@ -21,6 +24,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace MTP::details {
 namespace {
+
+std::mutex ProxyDnsLock;
+bool SystemDns = false;
+QString CustomDns;
 
 constexpr auto kSendNextTimeout = crl::time(800);
 constexpr auto kMinTimeToLive = 10 * crl::time(1000);
@@ -186,7 +193,63 @@ DomainResolver::DomainResolver(Fn<void(
 	_manager.setProxy(QNetworkProxy::NoProxy);
 }
 
+void SetProxyDnsOptions(bool system, QString endpoint) {
+	const auto url = QUrl(endpoint, QUrl::StrictMode);
+	const auto valid = url.isValid() && url.scheme() == "https"
+		&& !url.host().isEmpty() && url.userInfo().isEmpty()
+		&& !url.hasFragment() && !url.hasQuery();
+	const std::lock_guard lock(ProxyDnsLock);
+	SystemDns = system;
+	CustomDns = valid ? endpoint : QString();
+}
+
 void DomainResolver::resolve(const QString &domain) {
+	auto system = false;
+	auto endpoint = QString();
+	{
+		const std::lock_guard lock(ProxyDnsLock);
+		system = SystemDns;
+		endpoint = CustomDns;
+	}
+	if (system) {
+		QHostInfo::lookupHost(domain, this, [=](const QHostInfo &info) {
+			auto ips = QStringList();
+			for (const auto &ip : info.addresses()) ips.append(ip.toString());
+			if (!ips.isEmpty()) _callback(domain, ips, crl::now() + kMinTimeToLive);
+		});
+		return;
+	}
+	if (!endpoint.isEmpty()) {
+		// Do not silently fall back to unrelated resolvers or forward redirects.
+		for (const auto type : { 1, 28 }) {
+			auto url = QUrl(endpoint);
+			auto query = QUrlQuery();
+			query.addQueryItem("name", domain);
+			query.addQueryItem("type", QString::number(type));
+			url.setQuery(query);
+			auto request = QNetworkRequest(url);
+			request.setTransferTimeout(8000);
+			request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+				QNetworkRequest::ManualRedirectPolicy);
+			request.setRawHeader("Accept", "application/dns-json");
+			const auto reply = _manager.get(request);
+			connect(reply, &QNetworkReply::finished, this, [=] {
+				reply->deleteLater();
+				if (reply->error() != QNetworkReply::NoError
+					|| reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) return;
+				auto ips = QStringList();
+				for (const auto &entry : ParseDnsResponse(reply->read(65536), type)) {
+					const auto ip = QHostAddress(entry.data);
+					if (ip.protocol() == (type == 1
+							? QAbstractSocket::IPv4Protocol : QAbstractSocket::IPv6Protocol)) {
+						ips.append(ip.toString());
+					}
+				}
+				if (!ips.empty()) _callback(domain, ips, crl::now() + kMinTimeToLive);
+			});
+		}
+		return;
+	}
 	resolve({ domain, false });
 	resolve({ domain, true });
 }
