@@ -8,6 +8,10 @@ Windows development branch. Build and visual acceptance are pending.
 - Repeat only the unique album caption, standalone text or a sticker. Share a two-second cooldown across views.
 - Load custom sidebar previews asynchronously. Paint settings, forum and saved sublist backgrounds with a palette-based scrim.
 - Tune glass strength live. Restrict surface refreshes to changed bounds and reduce glass after consecutive slow paints.
+- Localize the pre-launch recovery window and make its optional stable-build update notice opt-in.
+- Add opt-in transient text retry, session-bound local text timers and system or custom DNS for proxies.
+- Paint menu, picker, box and downloads backgrounds; share aligned overlapping glass samples.
+- Add Windows Dev settings-transfer smoke tests and a synthetic QPainter comparison with 0.1.1.
 - Add optional per-version update indicators, original formatted copy, sender search, calendar navigation and account shortcuts.
 
 ## 0.1.1
