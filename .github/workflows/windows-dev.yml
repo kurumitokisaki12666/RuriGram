@@ -1,0 +1,42 @@
+name: Windows Desktop Dev
+on:
+  push:
+    branches: [feat/desktop-0.1.2]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-dev-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 355
+    env:
+      PYTHONUTF8: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Check build environment
+        run: |
+          Get-PSDrive -PSProvider FileSystem
+          python scripts/prebuild.py --list
+      - uses: actions/cache/restore@v4
+        id: dependencies
+        with:
+          path: build/tmp
+          key: win-dev-${{ hashFiles('scripts/prebuild.py', 'scripts/build_support/**/*.py', '.gitmodules') }}
+      - name: Prepare native dependencies
+        run: python scripts/prebuild.py
+      - uses: actions/cache/save@v4
+        if: steps.dependencies.outputs.cache-hit != 'true'
+        with:
+          path: build/tmp
+          key: ${{ steps.dependencies.outputs.cache-primary-key }}
+      - name: Compile Windows Dev with disposable build-only parameters
+        run: |
+          $env:RURIGRAM_API_ID = '1'
+          $env:RURIGRAM_API_HASH = [guid]::NewGuid().ToString('N')
+          python scripts/build.py --dev --jobs 3
