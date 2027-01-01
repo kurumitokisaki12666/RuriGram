@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "chat_helpers/stickers_list_widget.h"
 #include "extras/features/window_material/window_material.h"
 
@@ -1841,7 +1842,9 @@ void StickersListWidget::paintEvent(QPaintEvent *e) {
 	Painter p(this);
 	auto clip = e->rect();
 	if (st().bg->c.alpha() > 0) {
-		p.fillRect(clip, ExtrasFeatures::WindowMaterial::surfaceColor(this, st().bg->c));
+		if (!RuriLayer::paint(p, this, clip)) {
+			p.fillRect(clip, ExtrasFeatures::WindowMaterial::surfaceColor(this, st().bg->c));
+		}
 	}
 
 	if (_searchSwapAnimation.animating()) {

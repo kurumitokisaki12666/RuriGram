@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "history/view/reactions/history_view_reactions_selector.h"
 
 #include "ui/widgets/labels.h"
@@ -819,7 +820,7 @@ void Selector::paintFadingExpandIcon(QPainter &p, float64 progress) {
 void Selector::paintNonTransparentExpandRect(
 		QPainter &p,
 		const QRect &inner) const {
-	p.fillRect(inner, _st.bg);
+	if (!RuriLayer::paint(p, this, inner)) p.fillRect(inner, _st.bg);
 	p.fillRect(
 		inner.x(),
 		inner.y() + inner.height(),
@@ -853,7 +854,7 @@ void Selector::finishExpand() {
 			st::emojiPanRadius);
 		const auto fill = _cachedRound.FillWithImage(q, rect(), pattern);
 		if (!fill.isEmpty()) {
-			q.fillRect(fill, _st.bg);
+			if (!RuriLayer::paint(q, this, fill)) q.fillRect(fill, _st.bg);
 		}
 	}
 	if (_footer) {

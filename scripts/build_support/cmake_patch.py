@@ -125,6 +125,17 @@ PRIVATE
 
 # (文件, 标记, 官方原文, patch 后文本)
 _PATCHES = (
+    # Let the application composite wallpaper at native UI fill sites.
+    (ROOT / "Telegram/lib_ui/ui/layers/box_content.cpp", '#include "../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/layers/box_content.h"', '#include "ui/layers/box_content.h"\n#include "../../../SourceFiles/extras/features/layer_wallpaper.h"'),
+    (ROOT / "Telegram/lib_ui/ui/layers/box_content.cpp", 'RuriLayer::paint', 'p.fillRect(rect, color);', 'if (!RuriLayer::paint(p, this, rect)) p.fillRect(rect, color);'),
+    (ROOT / "Telegram/lib_ui/ui/layers/box_layer_widget.cpp", '#include "../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/layers/box_layer_widget.h"', '#include "ui/layers/box_layer_widget.h"\n#include "../../../SourceFiles/extras/features/layer_wallpaper.h"'),
+    (ROOT / "Telegram/lib_ui/ui/layers/box_layer_widget.cpp", 'RuriLayer::paint', 'p.fillRect(rect, st().bg);', 'if (!RuriLayer::paint(p, this, rect)) p.fillRect(rect, st().bg);'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu_item_base.cpp", '#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/widgets/menu/menu_item_base.h"', '#include "ui/widgets/menu/menu_item_base.h"\n#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu_item_base.cpp", 'RuriLayer::paint', 'p.fillRect(rect, color(st.itemBg->c, WidgetColorRole::Background));', 'if (!RuriLayer::paint(p, widget, rect)) p.fillRect(rect, color(st.itemBg->c, WidgetColorRole::Background));'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu.cpp", '#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/widgets/menu/menu.h"', '#include "ui/widgets/menu/menu.h"\n#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu.cpp", 'RuriLayer::paint', 'QPainter(this).fillRect(clip, ResolveWidgetColor(', 'QPainter background(this);\n\t\tif (!RuriLayer::paint(background, this, clip)) background.fillRect(clip, ResolveWidgetColor('),
+    (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu_separator.cpp", '#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/widgets/menu/menu_separator.h"', '#include "ui/widgets/menu/menu_separator.h"\n#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu_separator.cpp", 'RuriLayer::paint', 'p.fillRect(0, 0, width(), _height, ResolveWidgetColor(', 'if (!RuriLayer::paint(p, this, rect())) p.fillRect(0, 0, width(), _height, ResolveWidgetColor('),
     (_VARIABLES, _MARKER, _VARIABLES_ORIGINAL, _VARIABLES_PATCHED),
     (_VALIDATE, _MARKER, _VALIDATE_ORIGINAL, _VALIDATE_PATCHED),
     (_ROOT_LISTS, _MARKER, _ROOT_ORIGINAL, _ROOT_PATCHED),

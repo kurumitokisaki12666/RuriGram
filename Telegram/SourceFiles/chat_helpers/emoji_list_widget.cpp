@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "chat_helpers/emoji_list_widget.h"
 #include "extras/features/window_material/window_material.h"
 
@@ -2180,7 +2181,9 @@ void EmojiListWidget::paintEvent(QPaintEvent *e) {
 		p.fillRect(clip, Qt::transparent);
 		p.setCompositionMode(QPainter::CompositionMode_SourceOver);
 	} else if (st().bg->c.alpha() > 0) {
-		p.fillRect(clip, ExtrasFeatures::WindowMaterial::surfaceColor(this, st().bg->c));
+		if (!RuriLayer::paint(p, this, clip)) {
+			p.fillRect(clip, ExtrasFeatures::WindowMaterial::surfaceColor(this, st().bg->c));
+		}
 	}
 	if (!_searchExpandCache.isNull()) {
 		_searchExpandCache = QImage();

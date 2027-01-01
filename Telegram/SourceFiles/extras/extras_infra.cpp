@@ -1,4 +1,8 @@
 #include "extras/extras_infra.h"
+#include "extras/features/layer_wallpaper.h"
+#include "extras/features/sidebar_wallpaper.h"
+#include "core/application.h"
+#include "window/window_controller.h"
 
 #include "extras/extras_lang.h"
 #include "extras/extras_settings.h"
@@ -97,6 +101,37 @@ void initUiSettings() {
 	ExtrasUiSettings::setWideMultiplier(settings.wideMultiplier());
 	ExtrasUiSettings::setMaterialSwitches(true);
 	ExtrasUiSettings::setAvatarCorners(settings.avatarCorners());
+	// Compose into the actual paint device. Never expose the desktop through
+	// WA_OpaquePaintEvent widgets, including menu children and box contents.
+	RuriLayer::resolver = [](QPainter &p, const QWidget *widget, QRect area) {
+		namespace Wall = ExtrasFeatures::SidebarWallpaper;
+		if (!Wall::isActive() || Core::App().passcodeLocked()) return false;
+		const auto &wall = Wall::state();
+		auto image = wall.customImage;
+		if (wall.mode == Wall::Mode::SharedWithChat) {
+			auto window = Core::App().findWindow(widget->window());
+			for (auto owner = widget->window()->parentWidget(); !window && owner;
+					owner = owner->window()->parentWidget()) {
+				window = Core::App().findWindow(owner);
+			}
+			const auto controller = window ? window->sessionController() : nullptr;
+			if (!controller) return false;
+			image = controller->currentChatTheme()->background().prepared;
+		}
+		if (image.isNull()) return false;
+		const auto host = widget->window();
+		const auto offset = widget->mapTo(host, QPoint());
+		p.save();
+		p.setClipRect(area, Qt::IntersectClip);
+		p.fillRect(area, st::windowBg->c);
+		p.translate(-offset);
+		Wall::paintImageWithCrop(p, image, host->size(), wall.focusX, wall.focusY, wall.zoom);
+		auto mask = st::windowBg->c;
+		mask.setAlpha(175);
+		p.fillRect(area.translated(offset), mask);
+		p.restore();
+		return true;
+	};
 	Ui::SetWidgetColorResolver(ExtrasFeatures::WindowMaterial::widgetColor);
 	ExtrasUiSettings::setDialogTitle([] {
 		return tr::extras_DialogDetailsTitle(tr::now);

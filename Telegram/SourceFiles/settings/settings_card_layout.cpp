@@ -1,3 +1,4 @@
+#include "extras/features/layer_wallpaper.h"
 #include "settings/settings_card_layout.h"
 #include "ui/style/style_widget_color.h"
 #include "ui/widgets/rp_window.h"
@@ -143,6 +144,10 @@ CardPage::CardPage(QWidget *parent)
 	}
 	paintRequest() | rpl::on_next([=] {
 		auto p = QPainter(this);
+		if (RuriLayer::paint(p, this, rect())) {
+			if (!_dialog) paintGroupDividers(p);
+			return;
+		}
 		if (_dialog) {
 			p.fillRect(rect(), st::boxBg);
 			return;

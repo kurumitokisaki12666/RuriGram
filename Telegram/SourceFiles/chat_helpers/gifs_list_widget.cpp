@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "chat_helpers/gifs_list_widget.h"
 #include "extras/features/window_material/window_material.h"
 
@@ -351,7 +352,9 @@ void GifsListWidget::inlineResultsDone(const MTPmessages_BotResults &result) {
 void GifsListWidget::paintEvent(QPaintEvent *e) {
 	Painter p(this);
 	auto clip = e->rect();
-	p.fillRect(clip, ExtrasFeatures::WindowMaterial::surfaceColor(this, st().bg->c));
+	if (!RuriLayer::paint(p, this, clip)) {
+		p.fillRect(clip, ExtrasFeatures::WindowMaterial::surfaceColor(this, st().bg->c));
+	}
 
 	paintInlineItems(p, clip);
 }

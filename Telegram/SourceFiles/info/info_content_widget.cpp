@@ -176,6 +176,7 @@ void ContentWidget::paintEvent(QPaintEvent *e) {
 	auto p = Painter(this);
 	// Settings (including Extras) and info layers own their background.
 	if ((_controller->section().type() == Section::Type::Settings
+			|| _controller->section().type() == Section::Type::Downloads
 			|| _controller->wrap() == Wrap::Layer)
 		&& ExtrasFeatures::SidebarWallpaper::isActive()) {
 		const auto area = e->rect();
