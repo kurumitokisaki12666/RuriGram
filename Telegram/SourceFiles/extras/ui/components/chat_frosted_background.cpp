@@ -1,5 +1,9 @@
 #include "extras/ui/components/chat_frosted_background.h"
 
+#include "extras/extras_settings.h"
+#include <QtCore/QElapsedTimer>
+#include <QtCore/QDebug>
+#include "rpl/rpl.h"
 #include "ui/image/image_prepare.h"
 #include "ui/painter.h"
 
@@ -77,11 +81,17 @@ constexpr auto kLightTintOpacity = 0.12;
 ChatFrostedBackground::ChatFrostedBackground(
 		QWidget *root,
 		Capture capture,
-		Fn<void()> changed)
+		Fn<void(QRect)> changed)
 : QObject(root)
 , _root(root)
 , _capture(std::move(capture))
 , _changed(std::move(changed)) {
+	_intensity = ExtrasSettings::getInstance().glassIntensity();
+	ExtrasSettings::getInstance().glassIntensityChanges() | rpl::on_next([=](int value) {
+		_intensity = _reduced ? value / 2 : value;
+		for (auto &tile : _tiles) tile.lutSize = QSize();
+		clear();
+	}, _settingsLifetime);
 	_timer.setSingleShot(true);
 	connect(&_timer, &QTimer::timeout, this, [=] { refresh(); });
 }
@@ -132,7 +142,7 @@ void ChatFrostedBackground::clear() {
 		tile.sample = QImage();
 		tile.blurred = QImage();
 	}
-	_changed();
+	_changed(QRect());
 	invalidate();
 }
 
@@ -140,13 +150,13 @@ void ChatFrostedBackground::refresh() {
 	if (!_root->isVisible()) {
 		return;
 	}
-	auto changed = false;
+	auto changed = QRect();
 	for (auto &tile : _tiles) {
-		changed |= refreshTile(tile);
+		if (refreshTile(tile)) changed |= tile.area;
 	}
 	// 只有未随本帧绘制的区域会走到这里，需要主动重绘表面。
-	if (changed) {
-		_changed();
+	if (!changed.isEmpty()) {
+		_changed(changed);
 	}
 }
 
@@ -176,12 +186,15 @@ bool ChatFrostedBackground::refreshTile(Tile &tile) {
 		return false;
 	}
 	tile.sample = sample;
-	tile.blurred = Images::BlurLargeImage(std::move(sample), kBlurRadius);
+	const auto radius = (_intensity * kBlurRadius + 25) / 50;
+	tile.blurred = radius ? Images::BlurLargeImage(std::move(sample), radius) : sample;
 	++tile.generation;
 	return true;
 }
 
 void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
+	QElapsedTimer elapsed;
+	elapsed.start();
 	const auto i = std::find_if(_tiles.begin(), _tiles.end(),
 		[=](const Tile &tile) { return tile.area.contains(area); });
 	if (i != _tiles.end() && i->dirty && _root->isVisible()) {
@@ -191,7 +204,7 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 			_timer.stop();
 		}
 	}
-	if (i == _tiles.end() || i->blurred.isNull()) {
+	if (i == _tiles.end() || i->blurred.isNull() || !_intensity) {
 		p.fillRect(area, tint);
 		return;
 	}
@@ -229,7 +242,9 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 					? std::min(hx, hy)
 					: std::min(std::min(hx, hy), 24.0f / kDownsample);
 				const auto bevel = std::clamp(std::min(hx, hy) * 0.48f, 5.0f, 16.0f);
-				const auto maxBend = 26.0f;
+				const auto strength = _intensity / 50.0f;
+				const auto maxBend = 26.0f * strength;
+				const auto dispersion = 0.06f * strength;
 				i->bezelLut.reserve(size_t((sw + sh) * bevel));
 				for (auto y = 0; y < sh; ++y) {
 					const auto py = (y + 0.5f) - hy;
@@ -252,19 +267,19 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 						}
 						const auto t = std::clamp(1.0f - distIn / bevel, 0.0f, 1.0f);
 						const auto bend = t * t * t * maxBend;
-						const auto ringFactor = std::exp(-std::pow((distIn - 1.6f) / 1.0f, 2.0f));
+						const auto ringFactor = std::exp(-std::pow((distIn - 1.6f) / std::max(0.1f, strength), 2.0f));
 						i->bezelLut.push_back(BezelEntry{
 							.x = uint16_t(x),
 							.y = uint16_t(y),
-							.dxR = nx * bend * 1.06f,
-							.dyR = ny * bend * 1.06f,
+							.dxR = nx * bend * (1.f + dispersion),
+							.dyR = ny * bend * (1.f + dispersion),
 							.dxG = nx * bend,
 							.dyG = ny * bend,
-							.dxB = nx * bend * 0.94f,
-							.dyB = ny * bend * 0.94f,
+							.dxB = nx * bend * (1.f - dispersion),
+							.dyB = ny * bend * (1.f - dispersion),
 							.mixW = std::clamp(t * 1.35f, 0.0f, 1.0f),
-							.darkRingDark = ringFactor * 16.0f,
-							.darkRingLight = ringFactor * 12.0f,
+							.darkRingDark = strength * ringFactor * 16.0f,
+							.darkRingLight = strength * ringFactor * 12.0f,
 						});
 					}
 				}
@@ -329,6 +344,18 @@ void ChatFrostedBackground::paint(QPainter &p, QRect area, QColor tint) {
 	tint.setAlphaF(tint.alphaF() * (darkTint ? kDarkTintOpacity : kLightTintOpacity));
 	p.fillRect(area, tint);
 	p.restore();
+	if (!_reduced) {
+		_slowFrames = elapsed.elapsed() > kFrameInterval ? _slowFrames + 1 : 0;
+		if (_slowFrames >= 3) {
+			_reduced = true;
+			qWarning() << "RuriGram: reducing glass after 3 slow paints";
+			QTimer::singleShot(0, this, [=] {
+				_intensity = ExtrasSettings::getInstance().glassIntensity() / 2;
+				for (auto &tile : _tiles) tile.lutSize = QSize();
+				clear();
+			});
+		}
+	}
 }
 
 } // namespace ExtrasUi

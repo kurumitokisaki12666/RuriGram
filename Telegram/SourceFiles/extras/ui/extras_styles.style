@@ -7,6 +7,11 @@ using "settings/settings.style";
 using "media/player/media_player.style";
 using "media/view/media_view.style";
 
+extrasBubbleSelectedAlpha: 0.82;
+extrasBubbleOutAlpha: 0.56;
+extrasBubbleInAlpha: 0.48;
+extrasBubbleRimWidth: 1.25;
+
 extrasMusicPlaceholder: icon {{ "menu/rich/audio", windowSubTextFg }};
 extrasMediaVoice: icon {{ "extras/message_field/voice", windowSubTextFg }};
 extrasMediaVideo: icon {{ "chat/input_video", windowSubTextFg }};

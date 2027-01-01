@@ -411,6 +411,17 @@ void BuildAvatarCorners(SectionBuilder &builder, ExtrasSectionBuilder &extras) {
 	});
 
 	extras.addSlider({
+		.id = u"extras/glassIntensity"_q,
+		.title = rpl::single(u"玻璃强度"_q),
+		.showTitle = true,
+		.steps = 101,
+		.current = settings->glassIntensity(),
+		.onChanged = [](int val) { ExtrasSettings::getInstance().setGlassIntensity(val); },
+		.onFinalChanged = [](int val) { ExtrasSettings::getInstance().setGlassIntensity(val); },
+		.formatLabel = [](int val) { return QString::number(val) + u"%"_q; },
+	});
+
+	extras.addSlider({
 		.id = u"extras/avatarCornersSlider"_q,
 		.title = rpl::single(QString()),
 		.showTitle = false,

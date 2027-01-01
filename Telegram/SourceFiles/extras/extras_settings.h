@@ -542,6 +542,10 @@ public:
 	void setTranslationProvider(TranslationProvider val);
 	void setAdaptiveCoverColor(bool val);
 	void setImproveLinkPreviews(bool val);
+	[[nodiscard]] int glassIntensity() const { return _glassIntensity.current(); }
+	[[nodiscard]] rpl::producer<int> glassIntensityValue() const { return _glassIntensity.value(); }
+	[[nodiscard]] rpl::producer<int> glassIntensityChanges() const { return _glassIntensity.changes(); }
+	void setGlassIntensity(int val);
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
@@ -880,6 +884,7 @@ private:
 	rpl::variable<TranslationProvider> _translationProvider = TranslationProvider::Telegram;
 	rpl::variable<bool> _adaptiveCoverColor = true;
 	rpl::variable<bool> _improveLinkPreviews = false;
+	rpl::variable<int> _glassIntensity = 50;
 	rpl::variable<int> _avatarCorners = 23;
 	rpl::variable<bool> _singleCornerRadius = false;
 	std::optional<bool> _initialStreamerEnabled;

@@ -367,6 +367,8 @@ Fields customFields() {
 		&S::adaptiveCoverColor, &S::setAdaptiveCoverColor);
 	addField(fields, "improveLinkPreviews", settings,
 		&S::improveLinkPreviews, &S::setImproveLinkPreviews);
+	addField(fields, "glassIntensity", settings,
+		&S::glassIntensity, &S::setGlassIntensity, 0, 100);
 	addField(fields, "avatarCorners", settings,
 		&S::avatarCorners, &S::setAvatarCorners, 0, 23, true);
 	addField(fields, "singleCornerRadius", settings,

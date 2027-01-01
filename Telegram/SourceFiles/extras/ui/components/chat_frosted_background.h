@@ -1,4 +1,5 @@
 #pragma once
+#include "rpl/lifetime.h"
 
 #include "base/basic_types.h"
 
@@ -19,7 +20,7 @@ class ChatFrostedBackground final : public QObject {
 public:
 	using Capture = Fn<bool(Painter &, QRect)>;
 
-	ChatFrostedBackground(QWidget *root, Capture capture, Fn<void()> changed);
+	ChatFrostedBackground(QWidget *root, Capture capture, Fn<void(QRect)> changed);
 	void setAreas(std::vector<QRect> areas);
 	void invalidate(QRect area = {});
 	void clear();
@@ -61,7 +62,11 @@ private:
 
 	QWidget *const _root;
 	Capture _capture;
-	Fn<void()> _changed;
+	Fn<void(QRect)> _changed;
+	rpl::lifetime _settingsLifetime;
+	int _intensity = 50;
+	int _slowFrames = 0;
+	bool _reduced = false;
 	QTimer _timer;
 	std::vector<Tile> _tiles;
 };

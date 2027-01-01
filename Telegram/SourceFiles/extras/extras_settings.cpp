@@ -611,6 +611,7 @@ void ExtrasSettings::validate() {
 		modified = true;
 	}
 	validateRange(_messageStickerScale, 0.5, 1.6, defaults._messageStickerScale);
+	validateRange(_glassIntensity, 0, 100, defaults._glassIntensity);
 	validateRange(_avatarCorners, 0, ExtrasUiSettings::kMaxAvatarCorners, defaults._avatarCorners);
 
 	const auto embeddedType = _messageShotSettings._embeddedThemeType.current();
@@ -1419,6 +1420,13 @@ void ExtrasSettings::setImproveLinkPreviews(bool val) {
 }
 
 
+void ExtrasSettings::setGlassIntensity(int val) {
+	val = std::clamp(val, 0, 100);
+	if (_glassIntensity.current() == val) return;
+	_glassIntensity = val;
+	save();
+}
+
 void ExtrasSettings::setAvatarCorners(int val) {
 	if (_avatarCorners.current() == val) return;
 	_avatarCorners = val;
@@ -1585,6 +1593,7 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"translationProvider", s._translationProvider.current()},
 		{"adaptiveCoverColor", s._adaptiveCoverColor.current()},
 		{"improveLinkPreviews", s._improveLinkPreviews.current()},
+		{"glassIntensity", s._glassIntensity.current()},
 		{"avatarCorners", s._avatarCorners.current()},
 		{"singleCornerRadius", s._singleCornerRadius.current()},
 		{"streamerModeSettings", streamerAccounts},
@@ -1763,6 +1772,7 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._translationProvider = j.value("translationProvider", defaults._translationProvider.current());
 	s._adaptiveCoverColor = j.value("adaptiveCoverColor", defaults._adaptiveCoverColor.current());
 	s._improveLinkPreviews = j.value("improveLinkPreviews", defaults._improveLinkPreviews.current());
+	s._glassIntensity = j.value("glassIntensity", defaults._glassIntensity.current());
 	s._avatarCorners = j.value("avatarCorners", defaults._avatarCorners.current());
 	s._singleCornerRadius = j.value("singleCornerRadius", defaults._singleCornerRadius.current());
 	if (const auto accounts = j.find("streamerModeSettings");

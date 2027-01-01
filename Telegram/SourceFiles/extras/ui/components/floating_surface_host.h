@@ -26,7 +26,7 @@ private:
 	void remove(FloatingSurface *surface);
 	void scheduleAreas();
 	void refreshAreas();
-	void repaintSurfaces();
+	void repaintSurfaces(QRect dirty);
 	void paint(QPainter &p, FloatingSurface *surface, QColor tint);
 
 	QWidget *const _root;

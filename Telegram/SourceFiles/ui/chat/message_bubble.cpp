@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/chat_style.h"
 #include "ui/chat/torn_edge.h"
 #include "styles/style_chat.h"
+#include "styles/style_extras_styles.h"
 #include "styles/style_chat_style.h"
 
 // AyuGram includes
@@ -547,44 +548,51 @@ void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 		const auto path = BubbleOutlinePath(rect, args.rounding, tail.size());
 		auto glassFill = bg->c;
 		glassFill.setAlphaF(args.selected
-			? 0.82
-			: (args.outbg ? 0.56 : 0.48));
+			? ::st::extrasBubbleSelectedAlpha
+			: (args.outbg ? ::st::extrasBubbleOutAlpha : ::st::extrasBubbleInAlpha));
 		p.save();
 		p.setRenderHint(QPainter::Antialiasing);
 		p.setPen(Qt::NoPen);
 		p.setBrush(glassFill);
 		p.drawPath(path);
 
+		// Share the active palette with the other glass surfaces.
+		const auto highlight = [](int alpha) {
+			auto color = ::st::windowBg->c.lightness() < 128
+				? ::st::windowFg->c : ::st::windowBg->c;
+			color.setAlpha(alpha);
+			return color;
+		};
 		const auto dark = (bg->c.lightness() < 128);
 		auto sheen = QLinearGradient(rect.topLeft(), rect.bottomLeft());
 		if (dark) {
-			sheen.setColorAt(0.0, QColor(255, 255, 255, 18));
-			sheen.setColorAt(0.28, QColor(255, 255, 255, 0));
-			sheen.setColorAt(1.0, QColor(255, 255, 255, 6));
+			sheen.setColorAt(0.0, highlight(18));
+			sheen.setColorAt(0.28, highlight(0));
+			sheen.setColorAt(1.0, highlight(6));
 		} else {
-			sheen.setColorAt(0.0, QColor(255, 255, 255, 42));
-			sheen.setColorAt(0.30, QColor(255, 255, 255, 0));
-			sheen.setColorAt(1.0, QColor(255, 255, 255, 14));
+			sheen.setColorAt(0.0, highlight(42));
+			sheen.setColorAt(0.30, highlight(0));
+			sheen.setColorAt(1.0, highlight(14));
 		}
 		p.setBrush(sheen);
 		p.drawPath(path);
 
 		auto rim = QLinearGradient(rect.topLeft(), rect.bottomRight());
 		if (dark) {
-			rim.setColorAt(0.0, QColor(255, 255, 255, 215));
-			rim.setColorAt(0.24, QColor(255, 255, 255, 115));
-			rim.setColorAt(0.50, QColor(255, 255, 255, 76));
-			rim.setColorAt(0.76, QColor(255, 255, 255, 110));
-			rim.setColorAt(1.0, QColor(255, 255, 255, 185));
+			rim.setColorAt(0.0, highlight(215));
+			rim.setColorAt(0.24, highlight(115));
+			rim.setColorAt(0.50, highlight(76));
+			rim.setColorAt(0.76, highlight(110));
+			rim.setColorAt(1.0, highlight(185));
 		} else {
-			rim.setColorAt(0.0, QColor(255, 255, 255, 240));
-			rim.setColorAt(0.24, QColor(255, 255, 255, 145));
-			rim.setColorAt(0.50, QColor(255, 255, 255, 95));
-			rim.setColorAt(0.76, QColor(255, 255, 255, 135));
-			rim.setColorAt(1.0, QColor(255, 255, 255, 210));
+			rim.setColorAt(0.0, highlight(240));
+			rim.setColorAt(0.24, highlight(145));
+			rim.setColorAt(0.50, highlight(95));
+			rim.setColorAt(0.76, highlight(135));
+			rim.setColorAt(1.0, highlight(210));
 		}
 		p.setBrush(Qt::NoBrush);
-		p.setPen(QPen(QBrush(rim), 1.25));
+		p.setPen(QPen(QBrush(rim), ::st::extrasBubbleRimWidth));
 		p.drawPath(path);
 		p.restore();
 	} else {

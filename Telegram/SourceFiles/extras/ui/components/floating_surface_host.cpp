@@ -14,7 +14,7 @@ FloatingSurfaceHost::FloatingSurfaceHost(
 		ChatFrostedBackground::Capture capture)
 : QObject(root)
 , _root(root)
-, _background(root, std::move(capture), [=] { repaintSurfaces(); }) {
+, _background(root, std::move(capture), [=](QRect area) { repaintSurfaces(area); }) {
 	_areasTimer.setSingleShot(true);
 	connect(&_areasTimer, &QTimer::timeout, this, [=] { refreshAreas(); });
 	// 页面可能先创建控件，再提供背景源；两种构造顺序都自动接入。
@@ -87,12 +87,11 @@ void FloatingSurfaceHost::refreshAreas() {
 		}
 	}
 	_background.setAreas(std::move(areas));
-	_background.invalidate();
 }
 
-void FloatingSurfaceHost::repaintSurfaces() {
+void FloatingSurfaceHost::repaintSurfaces(QRect dirty) {
 	for (const auto &surface : _surfaces) {
-		if (surface) {
+		if (surface && (dirty.isEmpty() || surface->visibleArea(_root).intersects(dirty))) {
 			// 背景变动只更新合成结果，保留 Qt 缓存的文字、图标和涟漪。
 			surface->update();
 		}
