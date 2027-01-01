@@ -11,7 +11,18 @@ extern "C" {
 #include <openssl/crypto.h>
 } // extern "C"
 
+#if defined(_DEBUG) && defined(Q_OS_WIN)
+#include <cstring>
+namespace Extras::SettingsTransfer { int CheckDesktopTransfer(); }
+#endif
+
 int main(int argc, char *argv[]) {
+#if defined(_DEBUG) && defined(Q_OS_WIN)
+	// Exercise the actual transfer registry before touching a user's profile.
+	if (argc == 2 && !std::strcmp(argv[1], "--check-desktop-transfer")) {
+		return Extras::SettingsTransfer::CheckDesktopTransfer();
+	}
+#endif
 	// OpenSSL's own atexit handler runs OPENSSL_cleanup() on the main thread
 	// and frees the library globals while detached background tasks can still
 	// be inside OpenSSL, so an ordinary quit can fault on a worker thread.

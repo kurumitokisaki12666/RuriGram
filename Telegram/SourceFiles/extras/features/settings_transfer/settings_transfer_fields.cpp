@@ -157,6 +157,50 @@ Fields officialFields() {
 	return fields;
 }
 
+#if defined(_DEBUG) && defined(Q_OS_WIN)
+// Isolated pre-launch process: no account, settings file, API or event loop.
+// Suppress persistence throughout the test, then exit without committing the batch.
+int CheckDesktopTransfer() {
+	auto &settings = ExtrasSettings::getInstance();
+	ExtrasSettings::beginBatchUpdate();
+	const auto sample = Json{
+		{ "glassIntensity", 83 }, { "showStartupNotices", true },
+		{ "copyOriginalFormat", true }, { "chatSearchShortcuts", true },
+		{ "quickAccountSwitch", true }, { "retryTransientText", true },
+		{ "localTextSchedule", true }, { "useSystemDNS", true },
+		{ "useCustomDoH", true }, { "customDoH", "https://example.invalid/dns-query" },
+	};
+	auto fields = customFields();
+	const auto initial = fields;
+	for (const auto &[key, value] : sample.items()) {
+		const auto i = fields.find(key);
+		if (i == fields.end() || !i->second.valid(value)) return 11;
+		i->second.set(value);
+	}
+	const auto exported = customFields();
+	auto document = Json::object();
+	for (const auto &[key, value] : sample.items()) {
+		if (exported.at(key).value != value) return 12;
+		document[key] = exported.at(key).value;
+	}
+	from_json(Json::object(), settings);
+	fields = customFields();
+	const auto parsed = Json::parse(document.dump());
+	for (const auto &[key, value] : parsed.items()) {
+		const auto &field = fields.at(key);
+		if (field.value != initial.at(key).value || !field.valid(value)) return 13;
+		field.set(value);
+	}
+	const auto restored = customFields();
+	for (const auto &[key, value] : sample.items()) {
+		if (restored.at(key).value != value) return 14;
+	}
+	const auto &glass = restored.at("glassIntensity");
+	return (glass.valid(-1) || glass.valid(101) || glass.valid("50")
+		|| !glass.valid(0) || !glass.valid(100)) ? 15 : 0;
+}
+#endif
+
 Fields customFields() {
 	using S = ExtrasSettings;
 	auto &settings = S::getInstance();

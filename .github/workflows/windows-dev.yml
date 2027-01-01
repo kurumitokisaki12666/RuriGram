@@ -27,6 +27,7 @@ jobs:
         id: dependencies
         with:
           path: build/tmp
+          restore-keys: win-dev-
           key: win-dev-${{ hashFiles('scripts/prebuild.py', 'scripts/build_support/**/*.py', '.gitmodules') }}
       - name: Prepare native dependencies
         run: python scripts/prebuild.py
@@ -40,3 +41,10 @@ jobs:
           $env:RURIGRAM_API_ID = '1'
           $env:RURIGRAM_API_HASH = [guid]::NewGuid().ToString('N')
           python scripts/build.py --dev --jobs 3
+      - name: Test settings transfer and missing-key defaults
+        timeout-minutes: 2
+        run: |
+          $app = @(Get-ChildItem build/RuriGram-*-win-x64-dev/RuriGram.exe -File)
+          if ($app.Count -ne 1) { throw "Expected one Dev executable" }
+          $test = Start-Process -FilePath $app[0].FullName -ArgumentList '--check-desktop-transfer' -Wait -PassThru -WindowStyle Hidden
+          if ($test.ExitCode -ne 0) { throw "Settings transfer test returned $($test.ExitCode)" }
