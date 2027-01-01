@@ -2093,6 +2093,21 @@ void FillContextMenuItems(
 	} else if (!request.overSelection && view && !hasSelection) {
 		const auto owner = &view->history()->owner();
 		const auto media = view->media();
+		if (ExtrasSettings::getInstance().chatSearchShortcuts() && view->data()->isRegular()) {
+			// Delegate navigation to Desktop so no parallel search state is created.
+			const auto controller = list->controller();
+			const auto history = view->data()->history();
+			if (history->peer->isChat() || history->peer->isMegagroup()) {
+				result->addAction(u"搜索该发送者的消息"_q, [=] {
+					if (const auto item = owner->message(itemId)) {
+						controller->searchInChat(history, item->from());
+					}
+				});
+			}
+			result->addAction(u"按日期定位消息"_q, [=] {
+				controller->showCalendar({ Dialogs::Key(history) });
+			});
+		}
 		const auto mediaHasTextForCopy = media && media->hasTextForCopy();
 		const auto itemMedia = view->data()->media();
 		if (const auto contact = itemMedia

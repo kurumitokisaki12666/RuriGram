@@ -1450,6 +1450,12 @@ void ExtrasSettings::setCopyOriginalFormat(bool val) {
 	save();
 }
 
+void ExtrasSettings::setChatSearchShortcuts(bool val) {
+	if (_chatSearchShortcuts.current() == val) return;
+	_chatSearchShortcuts = val;
+	save();
+}
+
 void ExtrasSettings::setAvatarCorners(int val) {
 	if (_avatarCorners.current() == val) return;
 	_avatarCorners = val;
@@ -1620,6 +1626,7 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"showStartupNotices", s._showStartupNotices.current()},
 		{"readStartupNotices", s._readStartupNotices},
 		{"copyOriginalFormat", s._copyOriginalFormat.current()},
+		{"chatSearchShortcuts", s._chatSearchShortcuts.current()},
 		{"avatarCorners", s._avatarCorners.current()},
 		{"singleCornerRadius", s._singleCornerRadius.current()},
 		{"streamerModeSettings", streamerAccounts},
@@ -1802,6 +1809,7 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._showStartupNotices = j.value("showStartupNotices", defaults._showStartupNotices.current());
 	s._readStartupNotices = j.value("readStartupNotices", std::vector<QString>());
 	s._copyOriginalFormat = j.value("copyOriginalFormat", defaults._copyOriginalFormat.current());
+	s._chatSearchShortcuts = j.value("chatSearchShortcuts", defaults._chatSearchShortcuts.current());
 	s._avatarCorners = j.value("avatarCorners", defaults._avatarCorners.current());
 	s._singleCornerRadius = j.value("singleCornerRadius", defaults._singleCornerRadius.current());
 	if (const auto accounts = j.find("streamerModeSettings");

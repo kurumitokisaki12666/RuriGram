@@ -373,6 +373,8 @@ Fields customFields() {
 		&S::showStartupNotices, &S::setShowStartupNotices);
 	addField(fields, "copyOriginalFormat", settings,
 		&S::copyOriginalFormat, &S::setCopyOriginalFormat);
+	addField(fields, "chatSearchShortcuts", settings,
+		&S::chatSearchShortcuts, &S::setChatSearchShortcuts);
 	addField(fields, "avatarCorners", settings,
 		&S::avatarCorners, &S::setAvatarCorners, 0, 23, true);
 	addField(fields, "singleCornerRadius", settings,

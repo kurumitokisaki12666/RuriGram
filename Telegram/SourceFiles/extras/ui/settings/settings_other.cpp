@@ -91,6 +91,12 @@ const auto kMeta = BuildHelper({
 		.getter = &ExtrasSettings::copyOriginalFormat,
 		.setter = &ExtrasSettings::setCopyOriginalFormat,
 	});
+	extras.addSettingToggle({
+		.id = u"extras/chatSearchShortcuts"_q,
+		.title = rpl::single(u"消息菜单按发送者搜索和按日期定位"_q),
+		.getter = &ExtrasSettings::chatSearchShortcuts,
+		.setter = &ExtrasSettings::setChatSearchShortcuts,
+	});
 	BuildOtherThings(builder);
 });
 

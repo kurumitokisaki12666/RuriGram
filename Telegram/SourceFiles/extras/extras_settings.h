@@ -591,6 +591,10 @@ public:
 	[[nodiscard]] rpl::producer<bool> copyOriginalFormatValue() const { return _copyOriginalFormat.value(); }
 	[[nodiscard]] rpl::producer<bool> copyOriginalFormatChanges() const { return _copyOriginalFormat.changes(); }
 	void setCopyOriginalFormat(bool val);
+	[[nodiscard]] bool chatSearchShortcuts() const { return _chatSearchShortcuts.current(); }
+	[[nodiscard]] rpl::producer<bool> chatSearchShortcutsValue() const { return _chatSearchShortcuts.value(); }
+	[[nodiscard]] rpl::producer<bool> chatSearchShortcutsChanges() const { return _chatSearchShortcuts.changes(); }
+	void setChatSearchShortcuts(bool val);
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
@@ -933,6 +937,7 @@ private:
 	rpl::variable<bool> _showStartupNotices = false;
 	std::vector<QString> _readStartupNotices;
 	rpl::variable<bool> _copyOriginalFormat = false;
+	rpl::variable<bool> _chatSearchShortcuts = false;
 	rpl::variable<int> _avatarCorners = 23;
 	rpl::variable<bool> _singleCornerRadius = false;
 	std::optional<bool> _initialStreamerEnabled;
