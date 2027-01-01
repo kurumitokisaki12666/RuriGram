@@ -26,12 +26,13 @@ git clone https://github.com/i582/wallet-engine.git
 cd wallet-engine
 git checkout """ + WALLET_ENGINE_REVISION + r"""
 git apply ../patches/wallet-engine.patch
+python -c "from pathlib import Path; p=Path('Cargo.toml'); s=p.read_text(encoding='utf8'); assert s.count('=1.0.229')==1; p.write_bytes(s.replace('=1.0.229','=1.0.230').encode())"
 """,
     ),
     Stage(
         name="tdesktop_rust",
         location="Libraries",
-        version=f"3.{TLOTTIE_REVISION}.{WALLET_ENGINE_REVISION}",
+        version=f"4.{TLOTTIE_REVISION}.{WALLET_ENGINE_REVISION}",
         dependencies=["patches/wallet-engine.patch"],
         commands=r"""SET "RUSTUP_HOME=%THIRDPARTY_DIR%\rust\rustup"
 SET "CARGO_HOME=%THIRDPARTY_DIR%\rust\cargo"

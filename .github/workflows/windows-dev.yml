@@ -26,16 +26,27 @@ jobs:
       - uses: actions/cache/restore@v4
         id: dependencies
         with:
-          path: build/tmp
+          path: |
+            build/tmp
+            !build/tmp/Libraries/win64/qt_*/**
+            !build/tmp/Libraries/win64/tdesktop_rust/target/**
+            !build/tmp/**/.git/**
           restore-keys: win-dev-
           key: win-dev-${{ hashFiles('scripts/prebuild.py', 'scripts/build_support/**/*.py', '.gitmodules') }}
+      - name: Check Rust toolchain and wallet before the expensive Qt build
+        if: steps.dependencies.outputs.cache-matched-key == ''
+        run: python scripts/prebuild.py --stage patches --stage rust --stage tlottie --stage wallet-engine --stage tdesktop_rust
       - name: Prepare native dependencies
         run: python scripts/prebuild.py
       - uses: actions/cache/save@v4
-        if: steps.dependencies.outputs.cache-hit != 'true'
+        if: always() && !cancelled() && (failure() || steps.dependencies.outputs.cache-matched-key == '')
         with:
-          path: build/tmp
-          key: ${{ steps.dependencies.outputs.cache-primary-key }}
+          path: |
+            build/tmp
+            !build/tmp/Libraries/win64/qt_*/**
+            !build/tmp/Libraries/win64/tdesktop_rust/target/**
+            !build/tmp/**/.git/**
+          key: ${{ steps.dependencies.outputs.cache-primary-key }}-${{ github.run_id }}
       - name: Prepare 0.1.1 reference in an isolated namespace
         run: |
           $base = '44856d51ef651befd071fc4670fbb7b4943c90c8'
