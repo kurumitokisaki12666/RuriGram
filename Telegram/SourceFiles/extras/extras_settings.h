@@ -595,6 +595,10 @@ public:
 	[[nodiscard]] rpl::producer<bool> chatSearchShortcutsValue() const { return _chatSearchShortcuts.value(); }
 	[[nodiscard]] rpl::producer<bool> chatSearchShortcutsChanges() const { return _chatSearchShortcuts.changes(); }
 	void setChatSearchShortcuts(bool val);
+	[[nodiscard]] bool quickAccountSwitch() const { return _quickAccountSwitch.current(); }
+	[[nodiscard]] rpl::producer<bool> quickAccountSwitchValue() const { return _quickAccountSwitch.value(); }
+	[[nodiscard]] rpl::producer<bool> quickAccountSwitchChanges() const { return _quickAccountSwitch.changes(); }
+	void setQuickAccountSwitch(bool val);
 	void setAvatarCorners(int val);
 	void setSingleCornerRadius(bool val);
 
@@ -938,6 +942,7 @@ private:
 	std::vector<QString> _readStartupNotices;
 	rpl::variable<bool> _copyOriginalFormat = false;
 	rpl::variable<bool> _chatSearchShortcuts = false;
+	rpl::variable<bool> _quickAccountSwitch = false;
 	rpl::variable<int> _avatarCorners = 23;
 	rpl::variable<bool> _singleCornerRadius = false;
 	std::optional<bool> _initialStreamerEnabled;

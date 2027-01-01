@@ -110,6 +110,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtCore/QStandardPaths>
 #include <QtCore/QMimeDatabase>
 #include <QtGui/QGuiApplication>
+#include <QtWidgets/QApplication>
 #include <QtGui/QScreen>
 
 #include <ksandbox.h>
@@ -739,6 +740,24 @@ bool Application::eventFilter(QObject *object, QEvent *e) {
 		updateNonIdle();
 		_inAppKeyPressed.fire({});
 		const auto event = static_cast<QKeyEvent*>(e);
+		// Route through Domain to retain the normal activation checks.
+		if (event->modifiers() == (Qt::ControlModifier | Qt::AltModifier)
+			&& (event->key() == Qt::Key_Left || event->key() == Qt::Key_Right)
+			&& !event->isAutoRepeat() && _domain && _domain->started()
+			&& !passcodeLocked() && !QApplication::activeModalWidget()
+			&& ExtrasSettings::getInstance().quickAccountSwitch()) {
+			const auto accounts = _domain->orderedAccounts();
+			const auto count = int(accounts.size());
+			if (count > 1) {
+				for (auto i = 0; i < count; ++i) {
+					if (accounts[i].get() == &_domain->active()) {
+						const auto step = event->key() == Qt::Key_Left ? -1 : 1;
+						_domain->maybeActivate(accounts[(i + step + count) % count]);
+						return true;
+					}
+				}
+			}
+		}
 		if (base::Platform::GlobalShortcuts::IsToggleFullScreenKey(event)
 			&& toggleActiveWindowFullScreen()) {
 			return true;

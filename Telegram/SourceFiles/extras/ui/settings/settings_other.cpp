@@ -97,6 +97,12 @@ const auto kMeta = BuildHelper({
 		.getter = &ExtrasSettings::chatSearchShortcuts,
 		.setter = &ExtrasSettings::setChatSearchShortcuts,
 	});
+	extras.addSettingToggle({
+		.id = u"extras/quickAccountSwitch"_q,
+		.title = rpl::single(u"Ctrl + Alt + 方向键左右切换账号"_q),
+		.getter = &ExtrasSettings::quickAccountSwitch,
+		.setter = &ExtrasSettings::setQuickAccountSwitch,
+	});
 	BuildOtherThings(builder);
 });
 
