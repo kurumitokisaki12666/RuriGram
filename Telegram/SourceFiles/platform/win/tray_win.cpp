@@ -27,7 +27,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <qpa/qplatformtheme.h>
 #include <private/qguiapplication_p.h>
 #include <private/qhighdpiscaling_p.h>
-#include <QSvgRenderer>
 #include <QBuffer>
 
 // AyuGram includes
@@ -68,28 +67,19 @@ bool DarkTasbarValueValid/* = false*/;
 [[nodiscard]] QImage MonochromeIconFor(int size, bool darkMode) {
 	Expects(size > 0);
 
-	static const auto Content = [&] {
-		auto f = QFile(u":/gui/icons/tray/monochrome.svg"_q);
-		return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-	}();
-	static auto Mask = QImage();
-	static auto Size = 0;
-	if (Mask.isNull() || Size != size) {
-		Size = size;
-		Mask = QImage(size, size, QImage::Format_ARGB32_Premultiplied);
-		Mask.fill(Qt::transparent);
-		auto p = QPainter(&Mask);
-		QSvgRenderer(Content).render(&p, QRectF(0, 0, size, size));
+	// Keep the application artwork and its internal contrast at tray sizes.
+	auto image = Window::LogoNoMargin().scaledToWidth(
+		size, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32);
+	image.setDevicePixelRatio(1.);
+	for (auto y = 0; y < size; ++y) {
+		auto line = reinterpret_cast<QRgb*>(image.scanLine(y));
+		for (auto x = 0; x < size; ++x) {
+			const auto value = qGray(line[x]);
+			const auto tone = darkMode ? (value + 255) / 2 : value / 2;
+			line[x] = qRgba(tone, tone, tone, qAlpha(line[x]));
+		}
 	}
-	static auto Colored = QImage();
-	static auto ColoredDark = QImage();
-	auto &use = darkMode ? ColoredDark : Colored;
-	if (use.size() != Mask.size()) {
-		const auto color = darkMode ? 255 : 0;
-		const auto alpha = darkMode ? 255 : 228;
-		use = style::colorizeImage(Mask, { color, color, color, alpha });
-	}
-	return use;
+	return image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
 }
 
 [[nodiscard]] QImage MonochromeWithDot(QImage image, style::color color) {
@@ -135,7 +125,8 @@ bool DarkTasbarValueValid/* = false*/;
 		if (const auto it = scaled.find(args.size); it != scaled.end()) {
 			return it->second;
 		} else if (monochrome && darkMode) {
-			return MonochromeIconFor(args.size, *darkMode);
+			return scaled.emplace(args.size,
+				MonochromeIconFor(args.size, *darkMode)).first->second;
 		}
 		return scaled.emplace(
 			args.size,
