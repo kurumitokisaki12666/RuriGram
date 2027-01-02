@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bf30e3ddc3b95235eaf59fdf77c56d615d826a4f
+          ref: 9617c9b5ccd0fea35bbfad22dab4089f2b0e277f
           persist-credentials: false
           submodules: recursive
       - name: Check build environment
@@ -42,17 +42,17 @@ jobs:
           RURIGRAM_API_ID: ${{ secrets.RURIGRAM_API_ID }}
           RURIGRAM_API_HASH: ${{ secrets.RURIGRAM_API_HASH }}
         run: |
-          if ((git rev-parse HEAD) -ne 'bf30e3ddc3b95235eaf59fdf77c56d615d826a4f') { throw "Unexpected revision" }
+          if ((git rev-parse HEAD) -ne '9617c9b5ccd0fea35bbfad22dab4089f2b0e277f') { throw "Unexpected revision" }
           python scripts/build.py --jobs 3 --pack
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $zip = @(Get-ChildItem build/RuriGram-v*-win-x64.zip)
           if ($zip.Count -ne 1) { throw "Expected one x64 package" }
-          Copy-Item -LiteralPath $zip[0].FullName -Destination RuriGram-v0.1.3-win-x64.zip
-          Get-FileHash RuriGram-v0.1.3-win-x64.zip | Format-List
+          Copy-Item -LiteralPath $zip[0].FullName -Destination RuriGram-v0.1.4-win-x64.zip
+          Get-FileHash RuriGram-v0.1.4-win-x64.zip | Format-List
       - uses: actions/upload-artifact@v4
         with:
-          name: RuriGram-v0.1.3-win-x64
-          path: RuriGram-v0.1.3-win-x64.zip
+          name: RuriGram-v0.1.4-win-x64
+          path: RuriGram-v0.1.4-win-x64.zip
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
