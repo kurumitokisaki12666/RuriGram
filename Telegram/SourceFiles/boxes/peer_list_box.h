@@ -958,6 +958,7 @@ private:
 	Mode _mode = Mode::Default;
 	int _rowHeight = 0;
 	QMargins _rowBackgroundMargins;
+	bool _wallpaperPainted = false;
 	int _rowBackgroundRadius = 0;
 	int _visibleTop = 0;
 	int _visibleBottom = 0;

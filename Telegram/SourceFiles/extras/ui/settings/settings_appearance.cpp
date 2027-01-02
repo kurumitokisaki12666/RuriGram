@@ -685,6 +685,53 @@ const auto kMeta = BuildHelper({
 		.description = rpl::single(u"切换浅色/深色主题、自定义强调色与聊天壁纸"_q),
 	});
 	builder.addButton({
+		.id = u"extras/appearance/surfaceWallpaper"_q,
+		.title = rpl::single(u"全局与分区壁纸"_q),
+		.icon = { &st::menuIconPhotoSet },
+		.label = ExtrasSettings::getInstance().wallpaperPathsValue()
+			| rpl::map([](const std::vector<QString> &paths) {
+				return (!paths.empty() && !paths.front().isEmpty())
+					? u"全局覆盖"_q : u"分区设置"_q;
+			}),
+		.onClick = [controller = builder.controller()] {
+			controller->show(Box(SingleChoiceBox, SingleChoiceBoxArgs{
+				.title = rpl::single(u"选择要更换的壁纸"_q),
+				.options = {
+					u"一张图覆盖全部"_q, u"聊天"_q, u"搜索"_q, u"设置"_q,
+					u"资料与弹窗"_q, u"右键菜单"_q, u"未选中聊天"_q,
+					u"关闭全局覆盖，恢复分区"_q, u"清除所有分区与全局覆盖"_q,
+				},
+				.initialSelection = -1,
+				.callback = [=](int index) {
+					const auto count = int(RuriLayer::Surface::Count);
+					if (index < 0) return;
+					if (index >= count) {
+						auto &settings = ExtrasSettings::getInstance();
+						auto paths = settings.wallpaperPaths();
+						if (index > count) paths.clear();
+						else if (!paths.empty()) paths.front().clear();
+						settings.setWallpaperPaths(std::move(paths));
+						return;
+					}
+					FileDialog::GetOpenPath(
+						QPointer<QWidget>(controller->widget().get()),
+						u"选择壁纸"_q, FileDialog::AllOrImagesFilter(),
+						[=](const FileDialog::OpenResult &result) {
+							if (result.paths.isEmpty()) return;
+							const auto path = result.paths.front();
+							if (!QImageReader(path).canRead()) return;
+							auto &settings = ExtrasSettings::getInstance();
+							auto paths = settings.wallpaperPaths();
+							paths.resize(count);
+							paths.front().clear();
+							paths[index] = path;
+							settings.setWallpaperPaths(std::move(paths));
+						});
+				},
+			}));
+		},
+	});
+	builder.addButton({
 		.id = u"extras/appearance/sidebarWallpaper"_q,
 		.title = rpl::single(u"侧栏背景（聊天列表壁纸）"_q),
 		.icon = { &st::menuIconPhoto },

@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "dialogs/ui/dialogs_suggestions.h"
 
 #include "extras/features/sidebar_wallpaper.h"
@@ -1728,6 +1729,7 @@ Suggestions::Suggestions(
 	_recentApps.get(),
 	false))
 , _searchQueryTimer([=] { applySearchQuery(); }) {
+	RuriLayer::mark(this, RuriLayer::Surface::Search);
 	_tabs->setObjectName(u"search.tabs"_q);
 	ExtrasFeatures::WindowMaterial::watchSurface(this);
 	ExtrasFeatures::WindowMaterial::changes(this) | rpl::skip(1) | rpl::on_next([=] {
@@ -3198,21 +3200,10 @@ std::vector<Suggestions::Key> Suggestions::TabKeysFor(
 void Suggestions::paintEvent(QPaintEvent *e) {
 	const auto opacity = shownOpacity();
 	auto p = Painter(this);
-	if (ExtrasFeatures::SidebarWallpaper::isActive() && opacity > 0.) {
-		p.save();
-		p.setOpacity(opacity);
-		const auto host = parentWidget();
-		const auto hostSize = host ? host->size() : size();
-		const auto offset = host ? pos() : QPoint();
-		p.translate(-offset);
-		ExtrasFeatures::SidebarWallpaper::paint(
-			p,
-			_controller,
-			hostSize,
-			e->rect().translated(offset),
-			true);
-		p.restore();
-	} else {
+	p.setOpacity(opacity);
+	const auto painted = RuriLayer::paint(p, this, e->rect());
+	p.setOpacity(1.);
+	if (!painted) {
 		auto color = ExtrasFeatures::WindowMaterial::surfaceColor(this, st::windowBg->c);
 		color.setAlphaF(color.alphaF() * opacity);
 		p.fillRect(e->rect(), color);

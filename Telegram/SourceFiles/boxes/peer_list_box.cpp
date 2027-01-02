@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "boxes/peer_list_box.h"
 
 #include "extras/features/window_material/window_material.h"
@@ -1731,7 +1732,9 @@ void PeerListContent::paintEvent(QPaintEvent *e) {
 	const auto yFrom = clip.y() - rowsTopCached;
 	const auto yTo = clip.y() + clip.height() - rowsTopCached;
 	const auto count = shownRowsCount();
-	if (_mode != Mode::Custom) {
+	// Composite once before row translations. Never cache wallpaper in a scrolling row.
+	_wallpaperPainted = (_mode != Mode::Custom) && RuriLayer::paint(p, this, clip);
+	if (_mode != Mode::Custom && !_wallpaperPainted) {
 		auto fill = QRegion(clip);
 		if (count > 0 && !sectionsShown()) {
 			const auto [from, to] = Ui::RowsInRange(
@@ -2175,7 +2178,7 @@ crl::time PeerListContent::paintRow(
 	}
 
 	const auto activeElement = (active.index == index) ? active.element : 0;
-	if (_rowsScrollCache.scrolling()
+	if (!_wallpaperPainted && _rowsScrollCache.scrolling()
 		&& !ExtrasFeatures::WindowMaterial::isActive(this)
 		&& !selected
 		&& !activeElement
@@ -2239,7 +2242,7 @@ void PeerListContent::paintRowContent(
 	const auto rowRect = QRect(0, 0, outerWidth, _rowHeight);
 	if (_rowBackgroundRadius > 0) {
 		const auto base = _st.item.button.textBg->c;
-		p.fillRect(rowRect, ExtrasFeatures::WindowMaterial::surfaceColor(
+		if (!_wallpaperPainted) p.fillRect(rowRect, ExtrasFeatures::WindowMaterial::surfaceColor(
 			this, base));
 		const auto highlight = rowRect.marginsRemoved(_rowBackgroundMargins);
 		const auto radius = _rowBackgroundRadius;
@@ -2256,7 +2259,7 @@ void PeerListContent::paintRowContent(
 		row->paintRipple(p, st, 0, 0, outerWidth);
 		p.restore();
 	} else {
-		p.fillRect(rowRect, background);
+		if (!_wallpaperPainted || highlighted) p.fillRect(rowRect, background);
 		row->paintRipple(p, st, 0, 0, outerWidth);
 	}
 	row->paintUserpic(

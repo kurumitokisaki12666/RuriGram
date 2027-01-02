@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "history/history_widget.h"
 #include "window/section_background.h"
 
@@ -531,15 +532,19 @@ void HistoryWidget::paintContent(QPaintEvent *e) {
 		updateListSize();
 	}
 
-	// 未打开聊天时空白区与会话列表同色，系统材质生效时同样透出材质；打开后才画聊天背景。
+	// The empty pane owns a full background even without a chat theme.
 	if (_history) {
 		Window::PaintSectionBackground(
 			this,
 			controller()->currentChatTheme(),
 			_content.data(),
 			e->rect());
-	} else if (!ExtrasFeatures::WindowMaterial::isActive(this)) {
-		QPainter(_content.data()).fillRect(e->rect(), st::dialogsBg);
+	} else {
+		auto background = QPainter(_content.data());
+		if (!RuriLayer::paint(background, _content.data(), e->rect(), RuriLayer::Surface::Empty)
+				&& !ExtrasFeatures::WindowMaterial::isActive(this)) {
+			background.fillRect(e->rect(), st::dialogsBg);
+		}
 	}
 	invalidateFrostedBackground(e->rect());
 

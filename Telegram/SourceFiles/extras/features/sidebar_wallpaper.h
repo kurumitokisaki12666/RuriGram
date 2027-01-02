@@ -1,5 +1,8 @@
 #pragma once
 
+#include "extras/extras_settings.h"
+#include "extras/features/layer_wallpaper.h"
+#include <array>
 #include "base/basic_types.h"
 #include "rpl/event_stream.h"
 #include "ui/chat/chat_theme.h"
@@ -21,6 +24,27 @@
 #include <algorithm>
 
 namespace ExtrasFeatures::SidebarWallpaper {
+
+using Surface = RuriLayer::Surface;
+
+// Keep local file paths out of portable settings. Decode once per selection.
+inline const QImage &overrideImage(Surface surface) {
+	struct Source { QString path; QImage image; };
+	static std::array<Source, int(Surface::Count)> sources;
+	const auto &paths = ExtrasSettings::getInstance().wallpaperPaths();
+	const auto load = [&](Surface key) -> const QImage & {
+		const auto index = int(key);
+		auto &source = sources[index];
+		const auto path = (index < int(paths.size())) ? paths[index] : QString();
+		if (source.path != path) {
+			source.path = path;
+			source.image = path.isEmpty() ? QImage() : QImage(path);
+		}
+		return source.image;
+	};
+	const auto &all = load(Surface::All);
+	return all.isNull() ? load(surface) : all;
+}
 
 enum class Mode : int {
 	SharedWithChat = 0,
@@ -136,6 +160,7 @@ inline void save() {
 [[nodiscard]] inline qreal zoom() { return state().zoom; }
 
 [[nodiscard]] inline bool isActive() {
+	if (!overrideImage(Surface::All).isNull()) return true;
 	const auto &st = state();
 	if (st.mode == Mode::SharedWithChat) {
 		return true;
@@ -237,7 +262,9 @@ inline bool paint(
 	auto scrim = ::st::windowBg->c;
 	scrim.setAlpha(dark ? 118 : 96);
 	const QImage *srcImg = nullptr;
-	if (st.mode == Mode::CustomImage && !st.customImage.isNull()) {
+	if (const auto &all = overrideImage(Surface::All); !all.isNull()) {
+		srcImg = &all;
+	} else if (st.mode == Mode::CustomImage && !st.customImage.isNull()) {
 		srcImg = &st.customImage;
 	} else {
 		const auto theme = controller->currentChatTheme();
@@ -261,11 +288,15 @@ inline bool paint(
 			st.cachedPixmap.fill(::st::windowBg->c);
 			{
 				QPainter cp(&st.cachedPixmap);
-				if (st.mode == Mode::CustomImage && st.fade < 1.) {
+				if (srcImg == &st.customImage && st.fade < 1.) {
 					paintImageWithCrop(cp, st.preview, hostSize, st.focusX, st.focusY, st.zoom);
 					cp.setOpacity(st.fade);
 				}
-				paintImageWithCrop(cp, *srcImg, hostSize, st.focusX, st.focusY, st.zoom);
+				if (srcImg == &overrideImage(Surface::All)) {
+					paintImageWithCrop(cp, *srcImg, hostSize, .5, .5, 1.);
+				} else {
+					paintImageWithCrop(cp, *srcImg, hostSize, st.focusX, st.focusY, st.zoom);
+				}
 				cp.setOpacity(1.);
 				if (addReadabilityScrim) {
 					cp.fillRect(

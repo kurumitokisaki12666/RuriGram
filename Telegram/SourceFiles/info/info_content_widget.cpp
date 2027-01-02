@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "info/info_content_widget.h"
 
 #include "extras/features/window_material/window_material.h"
@@ -174,18 +175,8 @@ bool ContentWidget::isStackBottom() const {
 
 void ContentWidget::paintEvent(QPaintEvent *e) {
 	auto p = Painter(this);
-	// Settings (including Extras) and info layers own their background.
-	if ((_controller->section().type() == Section::Type::Settings
-			|| _controller->section().type() == Section::Type::Downloads
-			|| _controller->wrap() == Wrap::Layer)
-		&& ExtrasFeatures::SidebarWallpaper::isActive()) {
-		const auto area = e->rect();
-		p.fillRect(area, _bg->c);
-		if (ExtrasFeatures::SidebarWallpaper::paint(
-				p, _controller->parentController(), size(), area, true)) {
-			return;
-		}
-	}
+	// Align content with the fixed header and the outer viewport.
+	if (RuriLayer::paint(p, this, e->rect())) return;
 	if (_paintPadding.isNull()) {
 		p.fillRect(e->rect(), ExtrasFeatures::WindowMaterial::surfaceColor(this, _bg->c));
 	} else {

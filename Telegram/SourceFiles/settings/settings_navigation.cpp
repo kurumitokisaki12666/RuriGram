@@ -1,3 +1,4 @@
+#include "extras/features/layer_wallpaper.h"
 #include "settings/settings_navigation.h"
 #include "ui/widgets/rp_window.h"
 #include "extras/features/window_material/window_material.h"
@@ -293,7 +294,7 @@ void Navigation::resizeEvent(QResizeEvent *e) {
 
 void Navigation::paintEvent(QPaintEvent *e) {
 	auto p = QPainter(this);
-	p.fillRect(e->rect(), ExtrasFeatures::WindowMaterial::surfaceColor(
+	if (!RuriLayer::paint(p, this, e->rect())) p.fillRect(e->rect(), ExtrasFeatures::WindowMaterial::surfaceColor(
 		this, st::dialogsBg->c));
 	if (!property("narrow").toBool()
 		&& !ExtrasFeatures::WindowMaterial::isActive(this)) {

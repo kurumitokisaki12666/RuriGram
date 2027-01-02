@@ -1,3 +1,4 @@
+#include "extras/features/layer_wallpaper.h"
 #include "settings/settings_workspace.h"
 #include "extras/features/window_material/window_material.h"
 #include "base/event_filter.h"
@@ -49,6 +50,7 @@ Workspace::Workspace(
 , _category(memento->settingsNavigationState()
 	? memento->settingsNavigationState()->category
 	: Type()) {
+	RuriLayer::mark(this, RuriLayer::Surface::Settings);
 	setObjectName(u"settings-workspace"_q);
 	setGeometry(geometry);
 	// 宽屏首页直接展示定制设置，完整概览仍可从分类进入。
@@ -256,7 +258,8 @@ void Workspace::resizeEvent(QResizeEvent *e) {
 void Workspace::paintEvent(QPaintEvent *e) {
 	Window::SectionWidget::paintEvent(e);
 	if (!animatingShow()) {
-		QPainter(this).fillRect(e->rect(),
+		auto p = QPainter(this);
+		if (!RuriLayer::paint(p, this, e->rect())) p.fillRect(e->rect(),
 			ExtrasFeatures::WindowMaterial::surfaceColor(this, st::settingsPageBg->c));
 	}
 }

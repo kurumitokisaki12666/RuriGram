@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "info/profile/info_profile_top_bar.h"
 
 #include "extras/extras_settings.h"
@@ -2133,6 +2134,10 @@ void TopBar::paintEdges(
 
 void TopBar::paintEdges(QPainter &p, const QRect &clip) const {
 	if (!_solidBg) {
+		// Only round the exposed upper corners. Keep profile gradients intact.
+		const auto radius = st::boxRadius;
+		if (RuriLayer::rounded(p, this, rect().adjusted(0, 0, 0, radius),
+				clipTouchesRoundedCorners(clip) ? radius : 0)) return;
 		paintEdges(p, clip, ExtrasFeatures::WindowMaterial::surfaceColor(this, st::windowBg->c));
 	} else {
 		paintEdges(p, clip, *_solidBg);

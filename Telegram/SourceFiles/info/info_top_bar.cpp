@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "info/info_top_bar.h"
 
 #include "extras/features/window_material/window_material.h"
@@ -513,7 +514,7 @@ void TopBar::paintEvent(QPaintEvent *e) {
 	auto p = QPainter(this);
 
 	if (!_roundRect) {
-		p.fillRect(e->rect(), ExtrasFeatures::WindowMaterial::surfaceColor(
+		if (!RuriLayer::paint(p, this, e->rect())) p.fillRect(e->rect(), ExtrasFeatures::WindowMaterial::surfaceColor(
 			this, _st.bg->c));
 	} else {
 		_roundRect->paintSomeRounded(

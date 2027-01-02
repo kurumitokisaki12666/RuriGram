@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "info/info_section_widget.h"
 
 #include "extras/features/window_material/window_material.h"
@@ -106,7 +107,8 @@ void SectionWidget::showAnimatedHook(
 void SectionWidget::paintEvent(QPaintEvent *e) {
 	Window::SectionWidget::paintEvent(e);
 	if (!animatingShow()) {
-		QPainter(this).fillRect(e->rect(),
+		auto p = QPainter(this);
+		if (!RuriLayer::paint(p, this, e->rect())) p.fillRect(e->rect(),
 			ExtrasFeatures::WindowMaterial::surfaceColor(this, st::windowBg->c));
 	}
 }

@@ -20,6 +20,7 @@
 #include "ui/chat/chat_style_radius.h"
 #include "utils/rc_manager.h"
 
+#include <QtWidgets/QApplication>
 #include <QtGui/QFontDatabase>
 
 #ifdef Q_OS_WIN
@@ -103,32 +104,79 @@ void initUiSettings() {
 	ExtrasUiSettings::setAvatarCorners(settings.avatarCorners());
 	// Compose into the actual paint device. Never expose the desktop through
 	// WA_OpaquePaintEvent widgets, including menu children and box contents.
-	RuriLayer::resolver = [](QPainter &p, const QWidget *widget, QRect area) {
+	static rpl::lifetime wallpaperLifetime;
+	settings.wallpaperPathsChanges() | rpl::on_next([] {
+		ExtrasFeatures::SidebarWallpaper::state().changes.fire({});
+		for (auto widget : QApplication::topLevelWidgets()) widget->update();
+	}, wallpaperLifetime);
+	using Surface = RuriLayer::Surface;
+	RuriLayer::resolver = [](QPainter &p, const QWidget *widget, QRect area, Surface kind) {
 		namespace Wall = ExtrasFeatures::SidebarWallpaper;
-		if (!Wall::isActive() || Core::App().passcodeLocked()) return false;
-		const auto &wall = Wall::state();
-		auto image = wall.customImage;
-		if (wall.mode == Wall::Mode::SharedWithChat) {
-			auto window = Core::App().findWindow(widget->window());
-			for (auto owner = widget->window()->parentWidget(); !window && owner;
-					owner = owner->window()->parentWidget()) {
-				window = Core::App().findWindow(owner);
+		if (Core::App().passcodeLocked()) return false;
+		auto host = widget;
+		if (kind == Surface::Count) {
+			while (true) {
+				const auto mark = host->property("ruriSurface").toInt();
+				if (mark > 0 && mark < int(Surface::Count)) {
+					kind = Surface(mark);
+					break;
+				}
+				if (host->isWindow() || !host->parentWidget()) break;
+				host = host->parentWidget();
 			}
-			const auto controller = window ? window->sessionController() : nullptr;
-			if (!controller) return false;
-			image = controller->currentChatTheme()->background().prepared;
+			if (kind == Surface::Count) kind = Surface::Box;
+		}
+		if (host->size().isEmpty()) return false;
+		auto image = Wall::overrideImage(kind);
+		if (image.isNull()) {
+			if (kind == Surface::Chat || !Wall::isActive()) return false;
+			const auto &wall = Wall::state();
+			if (wall.mode == Wall::Mode::SharedWithChat) {
+				auto window = Core::App().findWindow(widget->window());
+				for (auto owner = widget->window()->parentWidget(); !window && owner;
+						owner = owner->window()->parentWidget()) {
+					window = Core::App().findWindow(owner);
+				}
+				const auto controller = window ? window->sessionController() : nullptr;
+				if (!controller) return false;
+				image = controller->currentChatTheme()->background().prepared;
+			} else {
+				image = wall.customImage;
+			}
 		}
 		if (image.isNull()) return false;
-		const auto host = widget->window();
-		const auto offset = widget->mapTo(host, QPoint());
+		// A single composited backing per surface, shared by all its children.
+		struct Cache {
+			QPixmap pixels;
+			QSize size;
+			qreal ratio = 0.;
+			qint64 key = 0;
+			QColor tint;
+		};
+		static std::array<Cache, int(Surface::Count)> caches;
+		auto &cache = caches[int(kind)];
+		const auto ratio = host->devicePixelRatioF();
+		const auto tint = st::windowBg->c;
+		if (cache.size != host->size() || cache.key != image.cacheKey()
+				|| cache.ratio != ratio || cache.tint != tint) {
+			cache.size = host->size();
+			cache.ratio = ratio;
+			cache.tint = tint;
+			cache.key = image.cacheKey();
+			cache.pixels = QPixmap(cache.size * ratio);
+			cache.pixels.setDevicePixelRatio(ratio);
+			cache.pixels.fill(tint);
+			auto cp = QPainter(&cache.pixels);
+			Wall::paintImageWithCrop(cp, image, cache.size, .5, .5, 1.);
+			auto mask = tint;
+			mask.setAlpha(kind == Surface::Chat ? 0 : kind == Surface::Empty ? 100 : 190);
+			cp.fillRect(host->rect(), mask);
+		}
+		if (cache.pixels.isNull()) return false;
 		p.save();
 		p.setClipRect(area, Qt::IntersectClip);
-		p.fillRect(area, st::windowBg->c);
-		p.translate(-offset);
-		Wall::paintImageWithCrop(p, image, host->size(), wall.focusX, wall.focusY, wall.zoom);
-		auto mask = st::windowBg->c;
-		mask.setAlpha(175);
-		p.fillRect(area.translated(offset), mask);
+		p.fillRect(area, tint);
+		p.drawPixmap(-widget->mapTo(host, QPoint()), cache.pixels);
 		p.restore();
 		return true;
 	};

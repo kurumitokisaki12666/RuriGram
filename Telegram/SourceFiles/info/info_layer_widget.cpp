@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "info/info_layer_widget.h"
 
 #include "info/info_content_widget.h"
@@ -32,6 +33,7 @@ LayerWidget::LayerWidget(
 	not_null<Memento*> memento)
 : _controller(controller)
 , _contentWrap(this, controller, Wrap::Layer, memento) {
+	RuriLayer::mark(this, RuriLayer::Surface::Box);
 	controller->registerActiveLayerSection(_contentWrap.data());
 	setupHeightConsumers();
 	controller->window().replaceFloatPlayerDelegate(floatPlayerDelegate());
@@ -42,6 +44,7 @@ LayerWidget::LayerWidget(
 	not_null<MoveMemento*> memento)
 : _controller(controller)
 , _contentWrap(memento->takeContent(this, Wrap::Layer)) {
+	RuriLayer::mark(this, RuriLayer::Surface::Box);
 	controller->registerActiveLayerSection(_contentWrap.data());
 	setupHeightConsumers();
 	controller->window().replaceFloatPlayerDelegate(floatPlayerDelegate());
@@ -419,6 +422,7 @@ void LayerWidget::paintEvent(QPaintEvent *e) {
 
 	const auto clip = e->rect();
 	const auto radius = st::boxRadius;
+	if (RuriLayer::rounded(p, this, rect(), radius)) return;
 	const auto &corners = Ui::CachedCornerPixmaps(Ui::BoxCorners);
 	const auto bottom = QRect{ 0, height() - radius, width(), radius };
 	if (clip.intersects(bottom)) {
