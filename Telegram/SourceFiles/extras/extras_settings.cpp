@@ -1621,6 +1621,7 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"showViewsPanelInContextMenu", s._showViewsPanelInContextMenu.current()},
 		{"showUserMessagesInContextMenu", s._showUserMessagesInContextMenu.current()},
 		{"showMessageDetailsInContextMenu", s._showMessageDetailsInContextMenu.current()},
+		{"unifiedRepeatMenu", true},
 		{"showRepeatMessageInContextMenu", s._showRepeatMessageInContextMenu.current()},
 		{"showRepeatMessageNoQuoteInContextMenu", s._showRepeatMessageNoQuoteInContextMenu.current()},
 		{"showAddFilterInContextMenu", s._showAddFilterInContextMenu.current()},
@@ -1810,6 +1811,13 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._showMessageDetailsInContextMenu = j.value("showMessageDetailsInContextMenu", defaults._showMessageDetailsInContextMenu.current());
 	s._showRepeatMessageInContextMenu = j.value("showRepeatMessageInContextMenu", defaults._showRepeatMessageInContextMenu.current());
 	s._showRepeatMessageNoQuoteInContextMenu = j.value("showRepeatMessageNoQuoteInContextMenu", defaults._showRepeatMessageNoQuoteInContextMenu.current());
+	// Earlier builds persisted two hidden defaults for one action.
+	if (!j.value("unifiedRepeatMenu", false)
+			&& s._showRepeatMessageInContextMenu.current() == ContextMenuVisibility::Hidden) {
+		const auto old = s._showRepeatMessageNoQuoteInContextMenu.current();
+		s._showRepeatMessageInContextMenu = (old == ContextMenuVisibility::Hidden)
+			? ContextMenuVisibility::Visible : old;
+	}
 	s._showAddFilterInContextMenu = j.value("showAddFilterInContextMenu", defaults._showAddFilterInContextMenu.current());
 	s._showAttachButtonInMessageField = j.value("showAttachButtonInMessageField", defaults._showAttachButtonInMessageField.current());
 	s._showSendAsButtonInMessageField = j.value("showSendAsButtonInMessageField", defaults._showSendAsButtonInMessageField.current());

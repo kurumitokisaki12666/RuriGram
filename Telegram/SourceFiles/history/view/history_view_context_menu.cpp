@@ -642,7 +642,7 @@ bool AddForwardSelectedAction(
 		menu->addAction(u"收藏到已保存消息"_q, [=] {
 			Window::ForwardToSelf(request.navigation->uiShow(),
 				Data::ForwardDraft{ .ids = savedIds });
-		}, &st::menuIconForward);
+		}, &st::menuIconSavedMessages);
 		menu->addAction(tr::lng_context_forward_selected(tr::now), [=] {
 			const auto weak = base::make_weak(list);
 			Window::ShowNewForwardMessagesBox(
@@ -719,7 +719,7 @@ bool AddForwardMessageAction(
 		menu->addAction(u"收藏到已保存消息"_q, [=] {
 			Window::ForwardToSelf(request.navigation->uiShow(),
 				Data::ForwardDraft{ .ids = savedIds });
-		}, &st::menuIconForward);
+		}, &st::menuIconSavedMessages);
 		fwdSubmenu->addAction(tr::lng_context_forward_msg(tr::now), [=] {
 			if (const auto item = owner->message(itemId)) {
 				const auto weak = base::make_weak(list);

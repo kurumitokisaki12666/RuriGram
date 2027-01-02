@@ -425,20 +425,11 @@ void BuildContextMenuElements(SectionBuilder &builder, ExtrasSectionBuilder &ext
 	});
 	extras.addChooseButton({
 		.id = u"extras/showRepeatMessageInContextMenu"_q,
-		.title = tr::extras_RepeatMessage(),
+		.title = rpl::single(u"复读"_q),
 		.boxTitle = tr::extras_SettingsContextMenuTitle(),
 		.initialSelection = static_cast<int>(settings->showRepeatMessageInContextMenu()),
 		.options = options,
 		.setter = [](int i) { ExtrasSettings::getInstance().setShowRepeatMessageInContextMenu(static_cast<ContextMenuVisibility>(i)); },
-		.icon = { &st::extrasRepeatMenuIcon },
-	});
-	extras.addChooseButton({
-		.id = u"extras/showRepeatMessageNoQuoteInContextMenu"_q,
-		.title = tr::extras_RepeatMessageNoQuote(),
-		.boxTitle = tr::extras_SettingsContextMenuTitle(),
-		.initialSelection = static_cast<int>(settings->showRepeatMessageNoQuoteInContextMenu()),
-		.options = options,
-		.setter = [](int i) { ExtrasSettings::getInstance().setShowRepeatMessageNoQuoteInContextMenu(static_cast<ContextMenuVisibility>(i)); },
 		.icon = { &st::extrasRepeatMenuIcon },
 	});
 	if (settings->filtersEnabled()) {

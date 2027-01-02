@@ -913,9 +913,6 @@ void AddRepeatMessageAction(
 	};
 
 	auto target = contextMenuTarget(settings.showRepeatMessageInContextMenu(), menu);
-	if (!target) {
-		target = contextMenuTarget(settings.showRepeatMessageNoQuoteInContextMenu(), menu);
-	}
 	if (target) {
 		target->addAction(u"复读"_q, repeat, &st::extrasRepeatMenuIcon);
 	}

@@ -2046,7 +2046,7 @@ void Filler::fillContextMenuActions() {
 				if (item && item->allowsForward()) {
 					ForwardToSelf(show, Data::ForwardDraft{ .ids = MessageIdsList{ id } });
 				}
-			}, &st::menuIconForward);
+			}, &st::menuIconSavedMessages);
 		}
 	}
 	AddSeparatorAndShiftUp(_addAction);
