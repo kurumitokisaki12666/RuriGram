@@ -195,6 +195,18 @@ int CheckDesktopTransfer() {
 	for (const auto &[key, value] : sample.items()) {
 		if (restored.at(key).value != value) return 14;
 	}
+	// Per-machine paths must round-trip locally but never travel in a settings export.
+	if (!settings.wallpaperPaths().empty() || !settings.wallpaperAdjustments().empty()
+		|| restored.contains("wallpaperPaths")) return 16;
+	const auto paths = std::vector<QString>{ QString(), u"test.png"_q, u"test.png"_q };
+	const auto values = std::vector<int>{ 500, 500, 100, 75, 0, 900, 150, 20, 1000, 0, 250, 90 };
+	settings.setWallpaperLayout(paths, values);
+	auto local = Json::object();
+	to_json(local, settings);
+	from_json(Json::object(), settings);
+	if (!settings.wallpaperPaths().empty() || !settings.wallpaperAdjustments().empty()) return 17;
+	from_json(Json::parse(local.dump()), settings);
+	if (settings.wallpaperPaths() != paths || settings.wallpaperAdjustments() != values) return 18;
 	const auto &glass = restored.at("glassIntensity");
 	return (glass.valid(-1) || glass.valid(101) || glass.valid("50")
 		|| !glass.valid(0) || !glass.valid(100)) ? 15 : 0;

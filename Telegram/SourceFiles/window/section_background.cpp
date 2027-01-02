@@ -11,7 +11,10 @@ void PaintSectionBackground(
 		not_null<Ui::ChatTheme*> theme,
 		not_null<QWidget*> target,
 		QRect clip) {
-	if (!ExtrasFeatures::SidebarWallpaper::overrideImage(RuriLayer::Surface::Chat).isNull()) {
+	namespace Wall = ExtrasFeatures::SidebarWallpaper;
+	const auto kind = RuriLayer::Surface::Chat;
+	if (!Wall::overrideImage(kind).isNull()
+			|| Wall::surfaceSources()[int(kind)].crop != Wall::readCrop({}, kind)) {
 		auto painter = QPainter(target.get());
 		if (RuriLayer::paint(painter, target.get(), clip, RuriLayer::Surface::Chat)) return;
 	}

@@ -20,6 +20,8 @@
 #include "ui/chat/chat_style_radius.h"
 #include "utils/rc_manager.h"
 
+#include <QtCore/QMap>
+#include <QtCore/QSet>
 #include <QtWidgets/QApplication>
 #include <QtGui/QFontDatabase>
 
@@ -115,26 +117,44 @@ void initUiSettings() {
 			}
 		}
 	};
+	settings.wallpaperAdjustmentsValue() | rpl::on_next([=](const std::vector<int> &data) {
+		namespace Wall = ExtrasFeatures::SidebarWallpaper;
+		auto &sources = Wall::surfaceSources();
+		for (auto i = 0; i < int(sources.size()); ++i) {
+			sources[i].crop = Wall::readCrop(data, Wall::Surface(i));
+		}
+		Wall::state().cachedPixmap = QPixmap();
+		refresh();
+	}, wallpaperLifetime);
 	settings.wallpaperPathsValue() | rpl::on_next([=](const std::vector<QString> &paths) {
-		auto &sources = ExtrasFeatures::SidebarWallpaper::surfaceSources();
+		namespace Wall = ExtrasFeatures::SidebarWallpaper;
+		auto &sources = Wall::surfaceSources();
+		// Group identical paths. Copies of QImage share their decoded buffer.
+		auto loaded = QMap<QString, QImage>();
+		for (const auto &source : sources) {
+			if (!source.image.isNull()) loaded.insert(source.path, source.image);
+		}
+		auto pending = QSet<QString>();
 		for (auto i = 0; i < int(sources.size()); ++i) {
 			auto &source = sources[i];
-			const auto path = i < int(paths.size()) ? paths[i] : QString();
-			if (path == source.path) continue;
-			source.path = path;
-			source.image = QImage();
-			const auto revision = ++source.revision;
-			if (path.isEmpty()) continue;
-			crl::async([=, ptr = &source] {
+			source.path = i < int(paths.size()) ? paths[i] : QString();
+			source.image = loaded.value(source.path);
+			if (!source.path.isEmpty() && source.image.isNull()) pending.insert(source.path);
+		}
+		for (const auto &path : pending) {
+			crl::async([=] {
 				auto reader = QImageReader(path);
 				reader.setAutoTransform(true);
-				if (reader.size().isValid() && std::max(reader.size().width(), reader.size().height()) > 4096) {
-					reader.setScaledSize(reader.size().scaled(4096, 4096, Qt::KeepAspectRatio));
+				const auto size = reader.size();
+				if (std::max(size.width(), size.height()) > 4096) {
+					reader.setScaledSize(size.scaled(4096, 4096, Qt::KeepAspectRatio));
 				}
 				const auto image = reader.read();
 				crl::on_main([=] {
-					if (ptr->revision != revision || image.isNull()) return;
-					ptr->image = image;
+					if (image.isNull()) return;
+					for (auto &source : Wall::surfaceSources()) {
+						if (source.path == path) source.image = image;
+					}
 					refresh();
 				});
 			});
@@ -161,9 +181,13 @@ void initUiSettings() {
 		if (host->size().isEmpty()) return false;
 		auto image = Wall::overrideImage(kind);
 		if (image.isNull()) {
-			if (kind == Surface::Chat || !Wall::isActive()) return false;
+			if (kind == Surface::Chat) {
+				if (Wall::surfaceSources()[int(kind)].crop == Wall::readCrop({}, kind)) return false;
+			} else if (!Wall::isActive()) {
+				return false;
+			}
 			const auto &wall = Wall::state();
-			if (wall.mode == Wall::Mode::SharedWithChat) {
+			if (kind == Surface::Chat || wall.mode == Wall::Mode::SharedWithChat) {
 				auto window = Core::App().findWindow(widget->window());
 				for (auto owner = widget->window()->parentWidget(); !window && owner;
 						owner = owner->window()->parentWidget()) {
@@ -184,13 +208,16 @@ void initUiSettings() {
 			qreal ratio = 0.;
 			qint64 key = 0;
 			QColor tint;
+			Wall::Crop crop;
 		};
 		static std::array<Cache, int(Surface::Count)> caches;
 		auto &cache = caches[int(kind)];
 		const auto ratio = host->devicePixelRatioF();
 		const auto tint = st::windowBg->c;
+		const auto crop = Wall::surfaceSources()[int(kind)].crop;
 		if (cache.size != host->size() || cache.key != image.cacheKey()
-				|| cache.ratio != ratio || cache.tint != tint) {
+				|| cache.ratio != ratio || cache.tint != tint || cache.crop != crop) {
+			cache.crop = crop;
 			cache.size = host->size();
 			cache.ratio = ratio;
 			cache.tint = tint;
@@ -199,9 +226,9 @@ void initUiSettings() {
 			cache.pixels.setDevicePixelRatio(ratio);
 			cache.pixels.fill(tint);
 			auto cp = QPainter(&cache.pixels);
-			Wall::paintImageWithCrop(cp, image, cache.size, .5, .5, 1.);
+			Wall::paintImageWithCrop(cp, image, cache.size, crop.x, crop.y, crop.zoom);
 			auto mask = tint;
-			mask.setAlpha(kind == Surface::Chat ? 0 : kind == Surface::Empty ? 100 : 190);
+			mask.setAlphaF(crop.mask / 100.);
 			cp.fillRect(host->rect(), mask);
 		}
 		if (cache.pixels.isNull()) return false;

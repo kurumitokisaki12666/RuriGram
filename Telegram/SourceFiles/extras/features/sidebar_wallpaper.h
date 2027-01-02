@@ -28,10 +28,30 @@ using Surface = RuriLayer::Surface;
 
 // Cache decoded images on the GUI thread. A late result from a previous
 // selection must never replace the current image.
+struct Crop {
+	qreal x = .5;
+	qreal y = .5;
+	qreal zoom = 1.;
+	int mask = 75;
+	bool operator==(const Crop &) const = default;
+};
+
+inline Crop readCrop(const std::vector<int> &data, Surface kind) {
+	const auto i = int(kind) * 4;
+	if (i + 4 > int(data.size())) {
+		return { .mask = (kind == Surface::Chat ? 0 : kind == Surface::Empty
+			? 39 : kind == Surface::Sidebar ? 46 : 75) };
+	}
+	return { std::clamp(data[i], 0, 1000) / 1000.,
+		std::clamp(data[i+1], 0, 1000) / 1000.,
+		std::clamp(data[i+2], 100, 250) / 100.,
+		std::clamp(data[i+3], 0, 95) };
+}
+
 struct SurfaceSource {
+	Crop crop;
 	QString path;
 	QImage image;
-	int revision = 0;
 };
 inline auto &surfaceSources() {
 	static std::array<SurfaceSource, int(Surface::Count)> sources;
@@ -158,7 +178,7 @@ inline void save() {
 [[nodiscard]] inline qreal zoom() { return state().zoom; }
 
 [[nodiscard]] inline bool isActive() {
-	if (!overrideImage(Surface::All).isNull()) return true;
+	if (!overrideImage(Surface::Sidebar).isNull()) return true;
 	const auto &st = state();
 	if (st.mode == Mode::SharedWithChat) {
 		return true;
@@ -260,8 +280,12 @@ inline bool paint(
 	auto scrim = ::st::windowBg->c;
 	scrim.setAlpha(dark ? 118 : 96);
 	const QImage *srcImg = nullptr;
-	if (const auto &all = overrideImage(Surface::All); !all.isNull()) {
-		srcImg = &all;
+	const auto &custom = overrideImage(Surface::Sidebar);
+	const auto crop = surfaceSources()[int(Surface::Sidebar)].crop;
+	const auto tuned = !custom.isNull() || crop != readCrop({}, Surface::Sidebar);
+	if (tuned) scrim.setAlphaF(crop.mask / 100.);
+	if (!custom.isNull()) {
+		srcImg = &custom;
 	} else if (st.mode == Mode::CustomImage && !st.customImage.isNull()) {
 		srcImg = &st.customImage;
 	} else {
@@ -290,8 +314,8 @@ inline bool paint(
 					paintImageWithCrop(cp, st.preview, hostSize, st.focusX, st.focusY, st.zoom);
 					cp.setOpacity(st.fade);
 				}
-				if (srcImg == &overrideImage(Surface::All)) {
-					paintImageWithCrop(cp, *srcImg, hostSize, .5, .5, 1.);
+				if (tuned) {
+					paintImageWithCrop(cp, *srcImg, hostSize, crop.x, crop.y, crop.zoom);
 				} else {
 					paintImageWithCrop(cp, *srcImg, hostSize, st.focusX, st.focusY, st.zoom);
 				}

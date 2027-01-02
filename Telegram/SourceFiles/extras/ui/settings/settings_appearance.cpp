@@ -31,6 +31,9 @@
 #include "styles/style_window.h"
 #include "ui/painter.h"
 #include "ui/boxes/single_choice_box.h"
+#include "ui/widgets/buttons.h"
+#include "ui/widgets/checkbox.h"
+#include <QtCore/QFileInfo>
 #include "ui/widgets/continuous_sliders.h"
 #include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/labels.h"
@@ -49,11 +52,293 @@ using namespace ExtrasBuilder;
 
 namespace {
 
+// Keep slot indices stable: 0 is the legacy global override from 0.1.3.
+namespace Wall = ExtrasFeatures::SidebarWallpaper;
+using Surface = RuriLayer::Surface;
+constexpr auto kSurfaces = int(Surface::Count);
+const std::array<QString, kSurfaces> &wallpaperNames() {
+	static const std::array<QString, kSurfaces> names = {
+		u"全部"_q, u"聊天"_q, u"搜索"_q, u"设置"_q, u"资料与弹窗"_q,
+		u"右键菜单"_q, u"未选中聊天"_q, u"会话列表"_q, u"账号与主菜单"_q,
+	};
+	return names;
+}
+
+struct WallpaperDraft {
+	std::vector<QString> paths = ExtrasSettings::getInstance().wallpaperPaths();
+	std::array<Wall::Crop, kSurfaces> crops;
+	std::array<QImage, kSurfaces> images;
+	std::vector<int> selected;
+	int current = 0;
+	bool loading = false;
+	bool dragging = false;
+	QPoint last;
+	QSize frame;
+
+	WallpaperDraft() {
+		paths.resize(kSurfaces);
+		const auto &values = ExtrasSettings::getInstance().wallpaperAdjustments();
+		for (auto i = 0; i < kSurfaces; ++i) {
+			crops[i] = Wall::readCrop(values, Surface(i));
+			images[i] = Wall::overrideImage(Surface(i));
+			if (i && !paths[0].isEmpty()) paths[i] = paths[0];
+		}
+		paths[0].clear();
+	}
+	void save() {
+		auto values = std::vector<int>();
+		for (const auto &crop : crops) {
+			values.insert(values.end(), {
+				qRound(crop.x * 1000), qRound(crop.y * 1000),
+				qRound(crop.zoom * 100), crop.mask });
+		}
+		ExtrasSettings::getInstance().setWallpaperLayout(paths, std::move(values));
+	}
+};
+
+void editWallpaperBox(
+		not_null<Ui::GenericBox*> box,
+		not_null<Window::SessionController*> controller,
+		std::vector<int> selected) {
+	controller->lifetime().add(crl::guard(box, [=] { box->closeBox(); }));
+	const auto draft = box->lifetime().make_state<WallpaperDraft>();
+	draft->selected = std::move(selected);
+	draft->current = draft->selected.front();
+	box->setWidth(st::boxWideWidth);
+	box->setTitle(rpl::single(u"壁纸预览与微调"_q));
+	const auto label = box->addRow(object_ptr<Ui::FlatLabel>(
+		box, rpl::single(QString()), st::boxLabel));
+	const auto preview = box->addRow(object_ptr<Ui::FixedHeightWidget>(
+		box, style::ConvertScale(172)));
+	preview->setCursor(Qt::OpenHandCursor);
+	const auto imageFor = [=](int i) -> QImage {
+		if (!draft->paths[i].isEmpty()) return draft->images[i];
+		if (Surface(i) != Surface::Chat && Wall::mode() == Wall::Mode::CustomImage) {
+			return Wall::state().customImage;
+		}
+		return controller->currentChatTheme()->background().prepared;
+	};
+	preview->paintRequest() | rpl::on_next([=] {
+		const auto i = draft->current;
+		const auto kind = Surface(i);
+		const auto aspect = (kind == Surface::Sidebar || kind == Surface::Drawer)
+			? QSize(4, 9) : (kind == Surface::Box || kind == Surface::Menu)
+			? QSize(3, 4) : (kind == Surface::Search) ? QSize(2, 3) : QSize(16, 10);
+		draft->frame = aspect.scaled(preview->size(), Qt::KeepAspectRatio);
+		auto bounds = QRect(QPoint(), draft->frame);
+		bounds.moveCenter(preview->rect().center());
+		auto p = Painter(preview);
+		p.setRenderHint(QPainter::Antialiasing);
+		auto path = QPainterPath();
+		path.addRoundedRect(bounds, st::boxRadius, st::boxRadius);
+		p.setClipPath(path);
+		p.fillRect(bounds, st::windowBg->c);
+		p.translate(bounds.topLeft());
+		const auto &crop = draft->crops[i];
+		Wall::paintImageWithCrop(p, imageFor(i), bounds.size(), crop.x, crop.y, crop.zoom);
+		auto mask = st::windowBg->c;
+		mask.setAlphaF(crop.mask / 100.);
+		p.fillRect(QRect(QPoint(), bounds.size()), mask);
+	}, preview->lifetime());
+	preview->events() | rpl::on_next([=](not_null<QEvent*> event) {
+		if (event->type() == QEvent::MouseButtonPress) {
+			draft->last = static_cast<QMouseEvent*>(event.get())->pos();
+			draft->dragging = true;
+			preview->setCursor(Qt::ClosedHandCursor);
+		} else if (event->type() == QEvent::MouseButtonRelease) {
+			draft->dragging = false;
+			preview->setCursor(Qt::OpenHandCursor);
+		} else if (event->type() == QEvent::MouseMove && draft->dragging) {
+			const auto pos = static_cast<QMouseEvent*>(event.get())->pos();
+			const auto delta = pos - draft->last;
+			draft->last = pos;
+			const auto size = imageFor(draft->current).size();
+			if (size.isEmpty()) return;
+			auto &crop = draft->crops[draft->current];
+			const auto frame = draft->frame;
+			const auto scale = crop.zoom * std::max(
+				qreal(frame.width()) / size.width(), qreal(frame.height()) / size.height());
+			const auto dx = size.width() * scale - frame.width();
+			const auto dy = size.height() * scale - frame.height();
+			if (dx > 1.) crop.x = std::clamp(crop.x - delta.x() / dx, 0., 1.);
+			if (dy > 1.) crop.y = std::clamp(crop.y - delta.y() / dy, 0., 1.);
+			preview->update();
+		}
+	}, preview->lifetime());
+	const auto details = box->addRow(object_ptr<Ui::FlatLabel>(
+		box, rpl::single(QString()), st::boxLabel));
+	const auto slider = [=] {
+		const auto result = box->addRow(
+			object_ptr<Ui::MediaSlider>(box, st::defaultContinuousSlider),
+			QMargins(st::boxRowPadding.left(), st::boxLittleSkip,
+				st::boxRowPadding.right(), st::boxLittleSkip));
+		result->resize(result->width(), st::defaultContinuousSlider.seekSize.height());
+		return result;
+	};
+	const auto zoom = slider();
+	const auto maskLabel = box->addRow(object_ptr<Ui::FlatLabel>(
+		box, rpl::single(QString()), st::boxLabel));
+	const auto mask = slider();
+	const auto refresh = [=] {
+		const auto i = draft->current;
+		const auto &crop = draft->crops[i];
+		const auto filename = draft->paths[i].isEmpty()
+			? u"跟随默认背景"_q : QFileInfo(draft->paths[i]).fileName();
+		label->setText(u"%1  ·  %2"_q.arg(wallpaperNames()[i],
+			draft->loading ? u"正在读取图片…"_q : filename));
+		details->setText(u"缩放 %1%　拖动预览图调整位置"_q.arg(qRound(crop.zoom * 100)));
+		maskLabel->setText(u"主题色遮罩 %1%"_q.arg(crop.mask));
+		zoom->setValue((crop.zoom - 1.) / 1.5);
+		mask->setValue(crop.mask / 95.);
+		preview->update();
+	};
+	zoom->setPseudoDiscrete(31, [](int i) { return 100 + 5 * i; }, 100, [=](int value) {
+		draft->crops[draft->current].zoom = value / 100.;
+		refresh();
+	});
+	mask->setPseudoDiscrete(96, [](int i) { return i; }, 0, [=](int value) {
+		draft->crops[draft->current].mask = value;
+		refresh();
+	});
+	const auto addAction = [=](QString title, Fn<void()> callback) {
+		const auto button = box->addRow(object_ptr<Ui::SettingsButton>(
+			box, rpl::single(std::move(title)), st::settingsButtonNoIcon));
+		button->setClickedCallback(std::move(callback));
+	};
+	const auto assign = [=](const QString &path, const QImage &image) {
+		for (const auto i : draft->selected) {
+			draft->paths[i] = path;
+			draft->images[i] = image;
+		}
+		refresh();
+	};
+	addAction(u"为所选 %1 个区域选择图片…"_q.arg(int(draft->selected.size())), [=] {
+		if (draft->loading) return;
+		FileDialog::GetOpenPath(QPointer<QWidget>(box.get()),
+			u"选择壁纸"_q, FileDialog::AllOrImagesFilter(),
+			crl::guard(box, [=](const FileDialog::OpenResult &result) {
+				if (result.paths.isEmpty()) return;
+				const auto path = result.paths.front();
+				draft->loading = true;
+				refresh();
+				auto done = crl::guard(box, [=](QImage image) {
+					draft->loading = false;
+					if (image.isNull()) {
+						refresh();
+						box->showToast(u"图片无法读取，请重新选择"_q);
+					} else {
+						assign(path, image);
+					}
+				});
+				crl::async([=] {
+					auto reader = QImageReader(path);
+					reader.setAutoTransform(true);
+					const auto size = reader.size();
+					if (std::max(size.width(), size.height()) > 1000) {
+						reader.setScaledSize(size.scaled(1000, 1000, Qt::KeepAspectRatio));
+					}
+					const auto image = reader.read();
+					crl::on_main([=]() mutable { done(image); });
+				});
+			}));
+	});
+	if (draft->selected.size() > 1) {
+		addAction(u"切换预览区域…"_q, [=] {
+			auto names = std::vector<QString>();
+			auto active = 0;
+			for (const auto i : draft->selected) {
+				if (i == draft->current) active = int(names.size());
+				names.push_back(wallpaperNames()[i]);
+			}
+			controller->show(Box(SingleChoiceBox, SingleChoiceBoxArgs{
+				.title = rpl::single(u"单独微调"_q),
+				.options = names,
+				.initialSelection = active,
+				.callback = crl::guard(box, [=](int index) {
+					draft->current = draft->selected.at(index);
+					refresh();
+				}),
+			}), Ui::LayerOption::KeepOther);
+		});
+		addAction(u"将当前图片用于所选区域，保留各自构图"_q, [=] {
+			const auto i = draft->current;
+			if (draft->loading) return;
+			if (draft->images[i].isNull() || draft->paths[i].isEmpty()) {
+				box->showToast(u"请先选择一张本地图片"_q);
+				return;
+			}
+			assign(draft->paths[i], draft->images[i]);
+		});
+	}
+	addAction(u"重置当前区域的构图和遮罩"_q, [=] {
+		draft->crops[draft->current] = Wall::readCrop({}, Surface(draft->current));
+		refresh();
+	});
+	box->addLeftButton(rpl::single(u"恢复默认背景"_q), [=] {
+		if (draft->loading) return;
+		for (const auto i : draft->selected) {
+			draft->crops[i] = Wall::readCrop({}, Surface(i));
+		}
+		assign(QString(), QImage());
+	});
+	box->addButton(tr::lng_settings_save(), [=] {
+		if (draft->loading) return;
+		draft->save();
+		box->closeBox();
+	});
+	box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+	refresh();
+}
+
+void chooseWallpaperAreas(
+		not_null<Ui::GenericBox*> box,
+		not_null<Window::SessionController*> controller) {
+	box->setTitle(rpl::single(u"选择壁纸区域"_q));
+	box->setWidth(st::boxWideWidth);
+	box->addRow(object_ptr<Ui::FlatLabel>(box,
+		rpl::single(u"勾选一个或多个区域。可以共用图片，也可以分别调整构图与遮罩。"_q),
+		st::boxLabel));
+	const auto draft = WallpaperDraft();
+	const auto all = box->addRow(object_ptr<Ui::Checkbox>(
+		box, u"全部区域"_q, false, st::defaultBoxCheckbox));
+	auto rows = std::vector<Ui::Checkbox*>();
+	for (auto i = 1; i < kSurfaces; ++i) {
+		const auto filename = QFileInfo(draft.paths[i]).fileName();
+		const auto text = wallpaperNames()[i] + u"　·　"_q
+			+ (filename.isEmpty() ? u"默认"_q : filename);
+		auto row = object_ptr<Ui::Checkbox>(box, text, false, st::defaultBoxCheckbox);
+		row->setAllowTextLines();
+		rows.push_back(box->addRow(std::move(row)));
+	}
+	using Notify = Ui::Checkbox::NotifyAboutChange;
+	all->checkedChanges() | rpl::on_next([=](bool checked) {
+		for (const auto row : rows) row->setChecked(checked, Notify::DontNotify);
+	}, box->lifetime());
+	for (const auto row : rows) {
+		row->checkedChanges() | rpl::on_next([=] {
+			all->setChecked(std::all_of(rows.begin(), rows.end(),
+				[](auto item) { return item->checked(); }), Notify::DontNotify);
+		}, box->lifetime());
+	}
+	box->addButton(rpl::single(u"预览与调整"_q), [=] {
+		auto selected = std::vector<int>();
+		for (auto i = 0; i < int(rows.size()); ++i) {
+			if (rows[i]->checked()) selected.push_back(i + 1);
+		}
+		if (selected.empty()) {
+			box->showToast(u"请至少选择一个区域"_q);
+			return;
+		}
+		controller->show(Box(editWallpaperBox, controller, std::move(selected)));
+	});
+	box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+}
+
 void showSidebarCropBox(
 		not_null<Ui::GenericBox*> box,
 		not_null<Window::SessionController*> controller) {
 	namespace SW = ExtrasFeatures::SidebarWallpaper;
-	box->setTitle(rpl::single(u"调整侧栏壁纸显示范围"_q));
+	box->setTitle(rpl::single(u"调整默认侧栏背景"_q));
 
 	struct CropState {
 		qreal fx = SW::focusX();
@@ -690,50 +975,18 @@ const auto kMeta = BuildHelper({
 		.icon = { &st::menuIconPhotoSet },
 		.label = ExtrasSettings::getInstance().wallpaperPathsValue()
 			| rpl::map([](const std::vector<QString> &paths) {
-				return (!paths.empty() && !paths.front().isEmpty())
-					? u"全局覆盖"_q : u"分区设置"_q;
+				if (!paths.empty() && !paths.front().isEmpty()) return u"全部区域"_q;
+				const auto count = std::count_if(paths.begin(), paths.end(),
+					[](const QString &path) { return !path.isEmpty(); });
+				return count ? u"已自定义 %1 个区域"_q.arg(int(count)) : u"选择区域"_q;
 			}),
 		.onClick = [controller = builder.controller()] {
-			controller->show(Box(SingleChoiceBox, SingleChoiceBoxArgs{
-				.title = rpl::single(u"选择要更换的壁纸"_q),
-				.options = {
-					u"一张图覆盖全部"_q, u"聊天"_q, u"搜索"_q, u"设置"_q,
-					u"资料与弹窗"_q, u"右键菜单"_q, u"未选中聊天"_q,
-					u"关闭全局覆盖，恢复分区"_q, u"清除所有分区与全局覆盖"_q,
-				},
-				.initialSelection = -1,
-				.callback = [=](int index) {
-					const auto count = int(RuriLayer::Surface::Count);
-					if (index < 0) return;
-					if (index >= count) {
-						auto &settings = ExtrasSettings::getInstance();
-						auto paths = settings.wallpaperPaths();
-						if (index > count) paths.clear();
-						else if (!paths.empty()) paths.front().clear();
-						settings.setWallpaperPaths(std::move(paths));
-						return;
-					}
-					FileDialog::GetOpenPath(
-						QPointer<QWidget>(controller->widget().get()),
-						u"选择壁纸"_q, FileDialog::AllOrImagesFilter(),
-						[=](const FileDialog::OpenResult &result) {
-							if (result.paths.isEmpty()) return;
-							const auto path = result.paths.front();
-							if (!QImageReader(path).canRead()) return;
-							auto &settings = ExtrasSettings::getInstance();
-							auto paths = settings.wallpaperPaths();
-							paths.resize(count);
-							paths.front().clear();
-							paths[index] = path;
-							settings.setWallpaperPaths(std::move(paths));
-						});
-				},
-			}));
+			controller->show(Box(chooseWallpaperAreas, controller));
 		},
 	});
 	builder.addButton({
 		.id = u"extras/appearance/sidebarWallpaper"_q,
-		.title = rpl::single(u"侧栏背景（聊天列表壁纸）"_q),
+		.title = rpl::single(u"未指定壁纸时的默认背景"_q),
 		.icon = { &st::menuIconPhoto },
 		.label = rpl::single(rpl::empty)
 			| rpl::then(ExtrasFeatures::SidebarWallpaper::changes())
@@ -743,7 +996,7 @@ const auto kMeta = BuildHelper({
 			controller->show(Box(
 				SingleChoiceBox,
 				SingleChoiceBoxArgs{
-					.title = rpl::single(u"侧栏背景"_q),
+					.title = rpl::single(u"默认背景"_q),
 					.options = {
 						u"共用聊天背景（推荐）"_q,
 						u"自定义图片..."_q,
@@ -776,7 +1029,7 @@ const auto kMeta = BuildHelper({
 	});
 	builder.addButton({
 		.id = u"extras/appearance/sidebarWallpaperCrop"_q,
-		.title = rpl::single(u"调整侧栏壁纸显示范围"_q),
+		.title = rpl::single(u"调整默认侧栏背景"_q),
 		.icon = { &st::menuIconEdit },
 		.onClick = [controller = builder.controller()] {
 			controller->show(Box(showSidebarCropBox, controller));

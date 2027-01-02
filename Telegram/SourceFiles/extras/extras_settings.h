@@ -589,7 +589,11 @@ public:
 	[[nodiscard]] const WallpaperPaths &wallpaperPaths() const { return _wallpaperPaths.current(); }
 	[[nodiscard]] rpl::producer<WallpaperPaths> wallpaperPathsValue() const { return _wallpaperPaths.value(); }
 	[[nodiscard]] rpl::producer<WallpaperPaths> wallpaperPathsChanges() const { return _wallpaperPaths.changes(); }
-	void setWallpaperPaths(WallpaperPaths paths);
+	using WallpaperAdjustments = std::vector<int>;
+	[[nodiscard]] const WallpaperAdjustments &wallpaperAdjustments() const { return _wallpaperAdjustments.current(); }
+	[[nodiscard]] rpl::producer<WallpaperAdjustments> wallpaperAdjustmentsValue() const { return _wallpaperAdjustments.value(); }
+	[[nodiscard]] rpl::producer<WallpaperAdjustments> wallpaperAdjustmentsChanges() const { return _wallpaperAdjustments.changes(); }
+	void setWallpaperLayout(WallpaperPaths paths, WallpaperAdjustments adjustments);
 	void setShowStartupNotices(bool val);
 	[[nodiscard]] bool startupNoticeRead(const QString &key) const;
 	void markStartupNoticeRead(const QString &key);
@@ -964,6 +968,7 @@ private:
 	rpl::variable<bool> _adaptiveCoverColor = true;
 	rpl::variable<bool> _improveLinkPreviews = false;
 	rpl::variable<int> _glassIntensity = 50;
+	rpl::variable<WallpaperAdjustments> _wallpaperAdjustments;
 	rpl::variable<WallpaperPaths> _wallpaperPaths;
 	rpl::variable<bool> _showStartupNotices = false;
 	std::vector<QString> _readStartupNotices;
