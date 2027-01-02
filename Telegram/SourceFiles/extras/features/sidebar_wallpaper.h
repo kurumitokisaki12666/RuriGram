@@ -1,6 +1,5 @@
 #pragma once
 
-#include "extras/extras_settings.h"
 #include "extras/features/layer_wallpaper.h"
 #include <array>
 #include "base/basic_types.h"
@@ -27,23 +26,22 @@ namespace ExtrasFeatures::SidebarWallpaper {
 
 using Surface = RuriLayer::Surface;
 
-// Keep local file paths out of portable settings. Decode once per selection.
+// Cache decoded images on the GUI thread. A late result from a previous
+// selection must never replace the current image.
+struct SurfaceSource {
+	QString path;
+	QImage image;
+	int revision = 0;
+};
+inline auto &surfaceSources() {
+	static std::array<SurfaceSource, int(Surface::Count)> sources;
+	return sources;
+}
+
 inline const QImage &overrideImage(Surface surface) {
-	struct Source { QString path; QImage image; };
-	static std::array<Source, int(Surface::Count)> sources;
-	const auto &paths = ExtrasSettings::getInstance().wallpaperPaths();
-	const auto load = [&](Surface key) -> const QImage & {
-		const auto index = int(key);
-		auto &source = sources[index];
-		const auto path = (index < int(paths.size())) ? paths[index] : QString();
-		if (source.path != path) {
-			source.path = path;
-			source.image = path.isEmpty() ? QImage() : QImage(path);
-		}
-		return source.image;
-	};
-	const auto &all = load(Surface::All);
-	return all.isNull() ? load(surface) : all;
+	const auto &sources = surfaceSources();
+	const auto &all = sources[int(Surface::All)].image;
+	return all.isNull() ? sources[int(surface)].image : all;
 }
 
 enum class Mode : int {

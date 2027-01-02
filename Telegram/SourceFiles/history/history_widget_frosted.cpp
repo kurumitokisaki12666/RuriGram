@@ -1,5 +1,7 @@
 #include "history/history_widget.h"
 
+#include "extras/features/layer_wallpaper.h"
+#include "extras/features/sidebar_wallpaper.h"
 #include "chat_helpers/message_field.h"
 #include "extras/ui/components/field_height_animation.h"
 #include "extras/ui/components/floating_surface_host.h"
@@ -12,6 +14,10 @@
 #include "styles/style_chat_helpers.h"
 
 void HistoryWidget::setupFrostedBackground() {
+	ExtrasFeatures::SidebarWallpaper::changes() | rpl::on_next([=] {
+		resetFrostedBackground();
+		_content->update();
+	}, lifetime());
 	_composeSurface->setObjectName(u"chatBar.compose"_q);
 	_composeSurface->setMouseTracking(true);
 	_composeSurface->hide();
@@ -29,17 +35,20 @@ void HistoryWidget::setupFrostedBackground() {
 				|| _showAnimation || hasPendingResizedItems()) {
 				return false;
 			}
-			const auto content = controller()->content();
-			const auto fromY = content->backgroundFromY();
-			p.save();
-			p.translate(0, fromY);
-			Window::SectionWidget::PaintBackground(
-				p,
-				controller()->currentChatTheme(),
-				QSize(width(), content->height()),
-				area.translated(0, -fromY),
-				controller()->isGifPausedAtLeastFor(Window::GifPauseReason::Any));
-			p.restore();
+			// Glass must sample the same image as the chat behind it.
+			if (!RuriLayer::paint(p, _content.data(), area, RuriLayer::Surface::Chat)) {
+				const auto content = controller()->content();
+				const auto fromY = content->backgroundFromY();
+				p.save();
+				p.translate(0, fromY);
+				Window::SectionWidget::PaintBackground(
+					p,
+					controller()->currentChatTheme(),
+					QSize(width(), content->height()),
+					area.translated(0, -fromY),
+					controller()->isGifPausedAtLeastFor(Window::GifPauseReason::Any));
+				p.restore();
+			}
 
 			const auto position = _list->mapTo(this, QPoint());
 			const auto clip = area.intersected(_scroll->geometry());

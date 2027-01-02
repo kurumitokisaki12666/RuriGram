@@ -105,9 +105,41 @@ void initUiSettings() {
 	// Compose into the actual paint device. Never expose the desktop through
 	// WA_OpaquePaintEvent widgets, including menu children and box contents.
 	static rpl::lifetime wallpaperLifetime;
-	settings.wallpaperPathsChanges() | rpl::on_next([] {
+	const auto refresh = [] {
 		ExtrasFeatures::SidebarWallpaper::state().changes.fire({});
-		for (auto widget : QApplication::topLevelWidgets()) widget->update();
+		// Updating just the window skips opaque descendants.
+		for (auto widget : QApplication::allWidgets()) {
+			if (widget->isVisible() && (widget->isWindow()
+					|| widget->testAttribute(Qt::WA_OpaquePaintEvent))) {
+				widget->update();
+			}
+		}
+	};
+	settings.wallpaperPathsValue() | rpl::on_next([=](const std::vector<QString> &paths) {
+		auto &sources = ExtrasFeatures::SidebarWallpaper::surfaceSources();
+		for (auto i = 0; i < int(sources.size()); ++i) {
+			auto &source = sources[i];
+			const auto path = i < int(paths.size()) ? paths[i] : QString();
+			if (path == source.path) continue;
+			source.path = path;
+			source.image = QImage();
+			const auto revision = ++source.revision;
+			if (path.isEmpty()) continue;
+			crl::async([=, ptr = &source] {
+				auto reader = QImageReader(path);
+				reader.setAutoTransform(true);
+				if (reader.size().isValid() && std::max(reader.size().width(), reader.size().height()) > 4096) {
+					reader.setScaledSize(reader.size().scaled(4096, 4096, Qt::KeepAspectRatio));
+				}
+				const auto image = reader.read();
+				crl::on_main([=] {
+					if (ptr->revision != revision || image.isNull()) return;
+					ptr->image = image;
+					refresh();
+				});
+			});
+		}
+		refresh();
 	}, wallpaperLifetime);
 	using Surface = RuriLayer::Surface;
 	RuriLayer::resolver = [](QPainter &p, const QWidget *widget, QRect area, Surface kind) {

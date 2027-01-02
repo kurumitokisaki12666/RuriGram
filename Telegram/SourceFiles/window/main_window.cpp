@@ -435,7 +435,11 @@ MainWindow::MainWindow(not_null<Controller*> controller)
 		namespace Wall = ExtrasFeatures::SidebarWallpaper;
 		const auto &wall = Wall::state();
 		auto p = QPainter(_body);
-		if (wall.mode == Wall::Mode::CustomImage && !wall.preview.isNull()) {
+		if (const auto &all = Wall::overrideImage(Wall::Surface::All); !all.isNull()
+				&& !Core::App().passcodeLocked()) {
+			p.fillRect(clip, st::windowBg->c);
+			Wall::paintImageWithCrop(p, all, _body->size(), .5, .5, 1.);
+		} else if (wall.mode == Wall::Mode::CustomImage && !wall.preview.isNull()) {
 			p.fillRect(clip, st::windowBg->c);
 			Wall::paintImageWithCrop(p, wall.preview, _body->size(), wall.focusX, wall.focusY, wall.zoom);
 		} else if (!ExtrasFeatures::WindowMaterial::isActive(_body)
