@@ -1451,8 +1451,12 @@ void ExtrasSettings::setGlassIntensity(int val) {
 	save();
 }
 
-void ExtrasSettings::setWallpaperPaths(WallpaperPaths paths) {
-	if (_wallpaperPaths.current() == paths) return;
+void ExtrasSettings::setWallpaperLayout(
+		WallpaperPaths paths,
+		WallpaperAdjustments adjustments) {
+	if (_wallpaperPaths.current() == paths
+		&& _wallpaperAdjustments.current() == adjustments) return;
+	_wallpaperAdjustments = std::move(adjustments);
 	_wallpaperPaths = std::move(paths);
 	save();
 }
@@ -1690,6 +1694,7 @@ void to_json(nlohmann::json &j, const ExtrasSettings &s) {
 		{"adaptiveCoverColor", s._adaptiveCoverColor.current()},
 		{"improveLinkPreviews", s._improveLinkPreviews.current()},
 		{"glassIntensity", s._glassIntensity.current()},
+		{"wallpaperAdjustments", s._wallpaperAdjustments.current()},
 		{"wallpaperPaths", s._wallpaperPaths.current()},
 		{"showStartupNotices", s._showStartupNotices.current()},
 		{"readStartupNotices", s._readStartupNotices},
@@ -1887,6 +1892,7 @@ void from_json(const nlohmann::json &j, ExtrasSettings &s) {
 	s._adaptiveCoverColor = j.value("adaptiveCoverColor", defaults._adaptiveCoverColor.current());
 	s._improveLinkPreviews = j.value("improveLinkPreviews", defaults._improveLinkPreviews.current());
 	s._glassIntensity = j.value("glassIntensity", defaults._glassIntensity.current());
+	s._wallpaperAdjustments = j.value("wallpaperAdjustments", std::vector<int>());
 	s._wallpaperPaths = j.value("wallpaperPaths", std::vector<QString>());
 	s._showStartupNotices = j.value("showStartupNotices", defaults._showStartupNotices.current());
 	s._readStartupNotices = j.value("readStartupNotices", std::vector<QString>());
