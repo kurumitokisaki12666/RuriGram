@@ -7,7 +7,7 @@
 
 // The patched UI library can paint a layer without depending on application types.
 namespace RuriLayer {
-enum class Surface { All, Chat, Search, Settings, Box, Menu, Empty, Count };
+enum class Surface { All, Chat, Search, Settings, Box, Menu, Empty, Sidebar, Drawer, Count };
 inline void mark(QWidget *widget, Surface surface) {
 	widget->setProperty("ruriSurface", int(surface));
 }

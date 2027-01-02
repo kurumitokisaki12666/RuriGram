@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "info/settings/info_settings_widget.h"
 #include "extras/features/window_material/window_material.h"
 
@@ -237,7 +238,10 @@ rpl::producer<QString> Widget::titleBadge() {
 void Widget::paintEvent(QPaintEvent *e) {
 	if (!_inner->paintOuter(this, maxVisibleHeight(), e->rect())) {
 		if (_inner->property("settingsCardBackground").toBool()) {
-			QPainter(this).fillRect(e->rect(),
+			// CardPage ends at the last row. Cover the remaining viewport too.
+			auto p = QPainter(this);
+			if (RuriLayer::paint(p, this, e->rect())) return;
+			p.fillRect(e->rect(),
 				ExtrasFeatures::WindowMaterial::surfaceColor(this, st::settingsPageBg->c));
 		} else {
 			ContentWidget::paintEvent(e);

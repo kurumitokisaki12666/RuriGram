@@ -5,6 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
+#include "extras/features/layer_wallpaper.h"
 #include "window/window_main_menu.h"
 
 #include "apiwrap.h"
@@ -130,7 +131,15 @@ QPainterPath MenuBackgroundPath(QSize size) {
 	return path;
 }
 
-void FillBackground(QPainter &p, QSize size, bool windowBackdrop) {
+// The account rows, header (including seasonal overlay) and footer must
+// share one crop, clipped to the drawer's asymmetric outer corners.
+void FillBackground(QPainter &p, MainMenu *menu, QSize size, bool windowBackdrop) {
+	p.save();
+	p.setRenderHint(QPainter::Antialiasing);
+	p.setClipPath(MenuBackgroundPath(size), Qt::IntersectClip);
+	const auto painted = RuriLayer::paint(p, menu, menu->rect());
+	p.restore();
+	if (painted) return;
 	if (windowBackdrop) {
 		return;
 	}
@@ -358,6 +367,7 @@ MainMenu::MainMenu(
 	{ 0, 0, 0, 0 }))
 , _versionSt(FooterLabelStyle(st::mainMenuVersionLabel, _footerFg.color()))
 , _version(AddVersionButton(_footer, *_versionSt)) {
+	RuriLayer::mark(this, RuriLayer::Surface::Drawer);
 	setObjectName(u"mainMenu"_q);
 	const auto material = new MainMenuMaterialEffect(this);
 	setGraphicsEffect(material);
@@ -465,7 +475,7 @@ MainMenu::MainMenu(
 			) | rpl::on_next([=](const QRect &r) {
 				auto p = Painter(snowRaw);
 				if (!windowBackdropColor()) {
-					FillBackground(p, size(), false);
+					FillBackground(p, this, size(), false);
 					drawName(p);
 				}
 				snow->paint(p, snowRaw->rect());
@@ -1014,7 +1024,7 @@ void MainMenu::paintEvent(QPaintEvent *e) {
 	const auto clip = e->rect();
 	const auto cover = QRect(0, 0, width(), st::mainMenuCoverHeight);
 
-	FillBackground(p, size(), windowBackdropColor().has_value());
+	FillBackground(p, this, size(), windowBackdropColor().has_value());
 	if (cover.intersects(clip)) {
 		drawName(p);
 	}
