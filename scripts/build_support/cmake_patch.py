@@ -125,11 +125,23 @@ PRIVATE
 
 # (文件, 标记, 官方原文, patch 后文本)
 _PATCHES = (
+    # The popup padding, shell and profile actions paint independently.
+    (ROOT / "Telegram/lib_ui/ui/widgets/popup_menu.cpp", '#include "../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/widgets/popup_menu.h"', '#include "ui/widgets/popup_menu.h"\n#include "../../../SourceFiles/extras/features/layer_wallpaper.h"'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/buttons.cpp", '#include "../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/widgets/buttons.h"', '#include "ui/widgets/buttons.h"\n#include "../../../SourceFiles/extras/features/layer_wallpaper.h"'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/popup_menu.cpp", 'RuriLayer::mark', 'void PopupMenu::init() {', 'void PopupMenu::init() {\n\tRuriLayer::mark(this, RuriLayer::Surface::Menu);'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/popup_menu.cpp", 'RuriLayer::rounded(p, this, _inner', 'paintBg(p);\n\t}\n}\n\nvoid PopupMenu::paintBg', 'paintBg(p);\n\t\tRuriLayer::rounded(p, this, _inner, _st.radius);\n\t}\n}\n\nvoid PopupMenu::paintBg'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/popup_menu.cpp", 'RuriLayer::paint(p, paddingWrap, top)', 'p.fillRect(top, contentBackground());', 'if (!RuriLayer::paint(p, paddingWrap, top)) p.fillRect(top, contentBackground());'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/popup_menu.cpp", 'RuriLayer::paint(p, paddingWrap, bottom)', 'p.fillRect(bottom, contentBackground());', 'if (!RuriLayer::paint(p, paddingWrap, bottom)) p.fillRect(bottom, contentBackground());'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/popup_menu.cpp", 'RuriLayer::paint(p, this, _inner)', 'p.fillRect(_inner, contentBackground());', 'if (!RuriLayer::paint(p, this, _inner)) p.fillRect(_inner, contentBackground());'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/buttons.cpp", 'RuriLayer::paint(p, this, e->rect()', 'p.fillRect(e->rect(), _st.textBg);', 'if (!RuriLayer::paint(p, this, e->rect())) p.fillRect(e->rect(), _st.textBg);'),
+    (ROOT / "Telegram/lib_ui/ui/widgets/buttons.cpp", 'if (over) p.fillRect(rect, _st.textBgOver);', 'p.fillRect(rect, over ? _st.textBgOver : _st.textBg);', 'if (over) p.fillRect(rect, _st.textBgOver);'),
+    (ROOT / "Telegram/lib_ui/ui/layers/box_layer_widget.cpp", 'RuriLayer::mark', 'setObjectName(u"dialog.shell"_q);', 'setObjectName(u"dialog.shell"_q);\n\tRuriLayer::mark(this, RuriLayer::Surface::Box);'),
+    (ROOT / "Telegram/lib_ui/ui/layers/box_layer_widget.cpp", 'RuriLayer::rounded', 'if (!_additionalTitle.current().isEmpty()\n\t\t&& clip.intersects', 'if (paintTopRounded || paintBottomRounded) {\n\t\tRuriLayer::rounded(p, this, rect(), radius);\n\t}\n\tif (!_additionalTitle.current().isEmpty()\n\t\t&& clip.intersects'),
     # Let the application composite wallpaper at native UI fill sites.
     (ROOT / "Telegram/lib_ui/ui/layers/box_content.cpp", '#include "../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/layers/box_content.h"', '#include "ui/layers/box_content.h"\n#include "../../../SourceFiles/extras/features/layer_wallpaper.h"'),
     (ROOT / "Telegram/lib_ui/ui/layers/box_content.cpp", 'RuriLayer::paint', 'p.fillRect(rect, color);', 'if (!RuriLayer::paint(p, this, rect)) p.fillRect(rect, color);'),
     (ROOT / "Telegram/lib_ui/ui/layers/box_layer_widget.cpp", '#include "../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/layers/box_layer_widget.h"', '#include "ui/layers/box_layer_widget.h"\n#include "../../../SourceFiles/extras/features/layer_wallpaper.h"'),
-    (ROOT / "Telegram/lib_ui/ui/layers/box_layer_widget.cpp", 'RuriLayer::paint', 'p.fillRect(rect, st().bg);', 'if (!RuriLayer::paint(p, this, rect)) p.fillRect(rect, st().bg);'),
+    (ROOT / "Telegram/lib_ui/ui/layers/box_layer_widget.cpp", 'RuriLayer::paint(p, this, rect)', 'p.fillRect(rect, st().bg);', 'if (!RuriLayer::paint(p, this, rect)) p.fillRect(rect, st().bg);'),
     (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu_item_base.cpp", '#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/widgets/menu/menu_item_base.h"', '#include "ui/widgets/menu/menu_item_base.h"\n#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"'),
     (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu_item_base.cpp", 'RuriLayer::paint', 'p.fillRect(rect, color(st.itemBg->c, WidgetColorRole::Background));', 'if (!RuriLayer::paint(p, widget, rect)) p.fillRect(rect, color(st.itemBg->c, WidgetColorRole::Background));'),
     (ROOT / "Telegram/lib_ui/ui/widgets/menu/menu.cpp", '#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"', '#include "ui/widgets/menu/menu.h"', '#include "ui/widgets/menu/menu.h"\n#include "../../../../SourceFiles/extras/features/layer_wallpaper.h"'),
