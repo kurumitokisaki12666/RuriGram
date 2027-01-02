@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 38cff44d52da85884130e063f117b2e84fae7332
+          ref: bf30e3ddc3b95235eaf59fdf77c56d615d826a4f
           persist-credentials: false
           submodules: recursive
       - name: Check build environment
@@ -42,7 +42,7 @@ jobs:
           RURIGRAM_API_ID: ${{ secrets.RURIGRAM_API_ID }}
           RURIGRAM_API_HASH: ${{ secrets.RURIGRAM_API_HASH }}
         run: |
-          if ((git rev-parse HEAD) -ne '38cff44d52da85884130e063f117b2e84fae7332') { throw "Unexpected revision" }
+          if ((git rev-parse HEAD) -ne 'bf30e3ddc3b95235eaf59fdf77c56d615d826a4f') { throw "Unexpected revision" }
           python scripts/build.py --jobs 3 --pack
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $zip = @(Get-ChildItem build/RuriGram-v*-win-x64.zip)
