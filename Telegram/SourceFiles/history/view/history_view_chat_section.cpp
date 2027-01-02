@@ -1616,7 +1616,8 @@ void ChatWidget::setupComposeControls() {
 		if (_bottom->isButtonActive()) {
 			return Controls::WriteRestriction();
 		}
-		if (info) {
+		// Match Data::CanSend for the official appeal conversation.
+		if (info && !_peer->isFreezeAppealChat()) {
 			return Controls::WriteRestriction{
 				.type = Controls::WriteRestrictionType::Frozen,
 			};
