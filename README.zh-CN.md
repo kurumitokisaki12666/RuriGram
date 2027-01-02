@@ -58,7 +58,11 @@ RuriGram 是基于 [AstraGram Desktop](https://github.com/Kindness-Kismet/AstraG
 
 以下选项位于 **设置 → RuriGram 设置**。大多数设置即时生效；头像圆角、宽消息倍率、动态等需要重启的选项，会提示重启，无需手动修改配置文件。
 
-### Windows 0.1.2 开发分支（待构建验收）
+### Windows 0.1.3
+
+在 **RuriGram 设置 → 外观与玻璃 → 全局与分区壁纸** 选择一张图覆盖全部，或单独配置聊天、搜索、设置、资料与弹窗、右键菜单和未选中聊天页。选择单一区域会退出全局覆盖。侧栏沿用原有裁剪设置。图片保存在原位置，路径不随设置迁移。
+
+复读的文字和贴纸判断参考 [Nagram MessageHelper](https://github.com/NextAlone/Nagram/blob/7e1f4c082ca502f7789342fd78af10132c18b165/TMessagesProj/src/main/java/tw/nekomimi/nekogram/ui/MessageHelper.java#L465-L488)。桌面端对所有分组统一要求只有一条非空文字。
 
 | 操作 | 用法 |
 |---|---|

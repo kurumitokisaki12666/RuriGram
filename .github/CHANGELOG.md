@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3
+
+- Windows now uses the RuriGram artwork in the monochrome system tray.
+- Use one wallpaper across the app or select separate images for chat, search, settings, profile dialogs, menus and the empty chat pane.
+- Align the wallpaper beneath fixed headers, list rows and rounded menu padding. Reuse the scaled image for dirty regions.
+- Show Repeat by default and distinguish Saved Messages from Forward.
+- Respect the official appeal chat exception in the composer. Telegram still enforces account restrictions.
+
 ## 0.1.2
 
 Windows development branch. Build and visual acceptance are pending.
