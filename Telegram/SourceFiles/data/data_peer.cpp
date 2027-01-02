@@ -1631,7 +1631,16 @@ bool PeerData::isVerifyCodes() const {
 }
 
 bool PeerData::isFreezeAppealChat() const {
-	return username().compare(u"spambot"_q, Qt::CaseInsensitive) == 0;
+	// The reserved appeal handle may be a secondary active username.
+	if (!isBot()) return false;
+	const auto matches = [](const QString &name) {
+		return name.compare(u"spambot"_q, Qt::CaseInsensitive) == 0;
+	};
+	if (matches(username())) return true;
+	for (const auto &name : usernames()) {
+		if (matches(name)) return true;
+	}
+	return false;
 }
 
 bool PeerData::sharedMediaInfo() const {

@@ -1601,7 +1601,9 @@ void ChatWidget::setupComposeControls() {
 		session().frozenValue(),
 		session().changes().peerFlagsValue(
 			_peer,
-			Data::PeerUpdate::Flag::Rights),
+			Data::PeerUpdate::Flag::Rights
+				| Data::PeerUpdate::Flag::Username
+				| Data::PeerUpdate::Flag::Usernames),
 		Data::CanSendAnythingValue(_peer),
 		std::move(replyThreadChanges),
 		std::move(topicClosedChanges),
